@@ -6,6 +6,7 @@ use App\Http\Controllers\{
     CustomerController,
     ResellerController,
     SuperAdminController,
+    SuperAdminAuthController,
     ChatController
 };
 
@@ -98,35 +99,80 @@ Route::middleware(['auth', 'role:reseller'])->prefix('reseller')->name('reseller
     Route::post('/ganti-password', [ResellerController::class, 'updatePassword'])->name('password.update');
 });
 
-// ==================== SUPER ADMIN ====================
+// Pastikan di atas file routes/web.php sudah ada:
+// use App\Http\Controllers\{AuthController, CustomerController, ResellerController, SuperAdminController, SuperAdminAuthController, ChatController};
+
+// ==================== LOGIN TERPISAH SUPER ADMIN ====================
+Route::get('/superadmin/login', [SuperAdminAuthController::class, 'showLogin'])->name('superadmin.login');
+Route::post('/superadmin/login', [SuperAdminAuthController::class, 'login'])->name('superadmin.login.post');
+Route::post('/superadmin/logout', [SuperAdminAuthController::class, 'logout'])->name('superadmin.logout')->middleware('auth');
+
+// ==================== SUPER ADMIN CONSOLE ====================
 Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/dashboard', [SuperAdminController::class, 'dashboard'])->name('dashboard');
 
-    // Verifikasi & Kelola UMKM
-    Route::get('/umkm', [SuperAdminController::class, 'umkm'])->name('umkm');
+    // Verifikasi UMKM (termasuk alias umkm agar notifikasi lama tetap jalan)
+    Route::get('/verifikasi-umkm', [SuperAdminController::class, 'verifikasi'])->name('verifikasi');
+    Route::redirect('/umkm', '/superadmin/verifikasi-umkm')->name('umkm');
     Route::post('/umkm/{id}/verifikasi', [SuperAdminController::class, 'verifyUmkm'])->name('umkm.verify');
+
+    // Kelola UMKM & Toko
+    Route::get('/kelola-umkm', [SuperAdminController::class, 'stores'])->name('stores');
     Route::post('/umkm/{id}/toggle-status', [SuperAdminController::class, 'toggleStoreStatus'])->name('umkm.toggle');
 
-    // Kelola Kategori & Blog
-    Route::get('/katalog-blog', [SuperAdminController::class, 'catalogBlog'])->name('catalog');
+    // Kelola Kategori
+    Route::get('/kategori', [SuperAdminController::class, 'categories'])->name('categories');
     Route::post('/kategori', [SuperAdminController::class, 'storeCategory'])->name('categories.store');
     Route::put('/kategori/{id}', [SuperAdminController::class, 'updateCategory'])->name('categories.update');
     Route::delete('/kategori/{id}', [SuperAdminController::class, 'deleteCategory'])->name('categories.delete');
+
+    // Kelola Blog
+    Route::get('/blog', [SuperAdminController::class, 'blogs'])->name('blogs');
     Route::post('/blog', [SuperAdminController::class, 'storeBlog'])->name('blogs.store');
     Route::put('/blog/{id}', [SuperAdminController::class, 'updateBlog'])->name('blogs.update');
     Route::delete('/blog/{id}', [SuperAdminController::class, 'deleteBlog'])->name('blogs.delete');
+    Route::post('/blog/{id}/toggle', [SuperAdminController::class, 'toggleBlog'])->name('blogs.toggle');
 
-    // Pengaduan, Peringatan & Bantuan Customer
-    Route::get('/pengaduan-peringatan', [SuperAdminController::class, 'complaintsWarnings'])->name('complaints');
+    // Pengaduan & Peringatan
+    Route::get('/pengaduan', [SuperAdminController::class, 'complaints'])->name('complaints');
     Route::post('/pengaduan/{id}/balas', [SuperAdminController::class, 'replyComplaint'])->name('complaints.reply');
     Route::post('/peringatan', [SuperAdminController::class, 'sendWarning'])->name('warnings.store');
     Route::post('/peringatan/{id}/tinjau', [SuperAdminController::class, 'reviewWarning'])->name('warnings.review');
 
-    // Laporan, Pengaturan & Voucher Marketplace
-    Route::get('/laporan-pengaturan', [SuperAdminController::class, 'reportsSettings'])->name('reports');
+    // Laporan Marketplace
+    Route::get('/laporan', [SuperAdminController::class, 'reports'])->name('reports');
     Route::post('/pengaturan-komisi', [SuperAdminController::class, 'updateCommissionTax'])->name('commission.update');
+
+    // Notifikasi
+    Route::get('/notifikasi', [SuperAdminController::class, 'notifications'])->name('notifications');
+    Route::post('/notifikasi/baca-semua', [SuperAdminController::class, 'readAllNotifications'])->name('notifications.read');
+
+    // Pengaturan & Voucher Marketplace
+    Route::get('/pengaturan', [SuperAdminController::class, 'settings'])->name('settings');
     Route::post('/pengaturan-profil', [SuperAdminController::class, 'updateAdminProfile'])->name('profile.update');
     Route::post('/voucher', [SuperAdminController::class, 'storeMarketplaceVoucher'])->name('vouchers.store');
-    Route::put('/voucher/{id}', [SuperAdminController::class, 'updateMarketplaceVoucher'])->name('vouchers.update');
     Route::delete('/voucher/{id}', [SuperAdminController::class, 'deleteMarketplaceVoucher'])->name('vouchers.delete');
+
+    // Bantuan Customer
+    Route::get('/bantuan', [SuperAdminController::class, 'help'])->name('help');
+
+    // Tambahkan di bawah route kategori:
+    Route::post('/kategori/{id}/toggle', [SuperAdminController::class, 'toggleCategory'])->name('categories.toggle');
+
+    // Tambahkan di bawah route pengaduan:
+    Route::post('/pengaduan/{id}/selesai', [SuperAdminController::class, 'resolveComplaint'])->name('complaints.resolve');
+
+    // Pengaturan, voucher, dan backup
+    Route::post('/pengaturan-password', [SuperAdminController::class, 'updateAdminPassword'])->name('password.update');
+    Route::put('/voucher/{id}', [SuperAdminController::class, 'updateMarketplaceVoucher'])->name('vouchers.update');
+    Route::post('/backup/download', [SuperAdminController::class, 'downloadBackup'])->name('backup.download');
+    Route::post('/backup/restore', [SuperAdminController::class, 'restoreBackup'])->name('backup.restore');
+
+    // Kategori Blog
+    Route::post('/blog-kategori', [SuperAdminController::class, 'storeBlogCategory'])->name('blog_categories.store');
+    Route::delete('/blog-kategori/{id}', [SuperAdminController::class, 'deleteBlogCategory'])->name('blog_categories.delete');
+
+    // Hapus Notifikasi
+    Route::delete('/notifikasi/{id}', [SuperAdminController::class, 'deleteNotification'])->name('notifications.delete');
+    Route::delete('/notifikasi', [SuperAdminController::class, 'clearNotifications'])->name('notifications.clear');
 });

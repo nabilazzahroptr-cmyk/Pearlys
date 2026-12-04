@@ -65,7 +65,19 @@ class ResellerController extends Controller
             $data['image'] = $request->file('image')->store('products', 'public');
         }
 
-        Product::create($data);
+        $product = Product::create($data);
+        
+        // Kirim notifikasi real-time ke semua Super Admin (muncul di Pusat Notifikasi Platform)
+        foreach (User::where('role', 'superadmin')->get() as $admin) {
+            AppNotification::send(
+                $admin->id,
+                'Pengajuan Produk Baru — ' . $product->name,
+                "{$this->myStore()->store_name} menambahkan 1 produk baru pada etalase.",
+                'product',
+                route('superadmin.stores')
+            );
+        }
+
         return back()->with('success', 'Produk perhiasan berhasil ditambahkan!');
     }
 
