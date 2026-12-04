@@ -1,0 +1,118 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\{AuthController, CustomerController, ResellerController, SuperAdminController};
+
+// ==================== PUBLIK (CUSTOMER TANPA LOGIN) ====================
+Route::get('/', [CustomerController::class, 'home'])->name('home');
+Route::get('/produk/{slug}', [CustomerController::class, 'productDetail'])->name('product.detail');
+Route::get('/toko/{id}', [CustomerController::class, 'storeProfile'])->name('store.profile');
+Route::get('/vouchers-info', [CustomerController::class, 'vouchersInfo'])->name('customer.vouchers.info');
+
+// ==================== AUTENTIKASI & DAFTAR RESELLER ====================
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+Route::get('/daftar-reseller', [AuthController::class, 'showResellerRegister'])->name('reseller.register');
+Route::post('/daftar-reseller', [AuthController::class, 'submitResellerRegister'])->name('reseller.register.post');
+
+// ==================== CUSTOMER (WAJIB LOGIN) ====================
+Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
+    // Keranjang & Checkout
+    Route::get('/keranjang', [CustomerController::class, 'cartCheckout'])->name('cart');
+    Route::post('/keranjang/tambah/{productId}', [CustomerController::class, 'addToCart'])->name('cart.add');
+    Route::put('/keranjang/{id}', [CustomerController::class, 'updateCart'])->name('cart.update');
+    Route::delete('/keranjang/{id}', [CustomerController::class, 'removeCart'])->name('cart.remove');
+    Route::post('/checkout', [CustomerController::class, 'checkout'])->name('checkout');
+
+    // Wishlist
+    Route::post('/wishlist/{productId}', [CustomerController::class, 'toggleWishlist'])->name('wishlist.toggle');
+
+    // Alamat Pengiriman
+    Route::get('/alamat', [CustomerController::class, 'addresses'])->name('addresses');
+    Route::post('/alamat', [CustomerController::class, 'storeAddress'])->name('addresses.store');
+    Route::put('/alamat/{id}', [CustomerController::class, 'updateAddress'])->name('addresses.update');
+    Route::delete('/alamat/{id}', [CustomerController::class, 'deleteAddress'])->name('addresses.delete');
+
+    // Pesanan, Bayar, Batalkan, Terima, Ulasan, Pengajuan Retur
+    Route::get('/pesanan', [CustomerController::class, 'orders'])->name('orders');
+    Route::post('/pesanan/{id}/bayar', [CustomerController::class, 'payOrder'])->name('orders.pay');
+    Route::post('/pesanan/{id}/batal', [CustomerController::class, 'cancelOrder'])->name('orders.cancel');
+    Route::post('/pesanan/{id}/terima', [CustomerController::class, 'completeOrder'])->name('orders.complete');
+    Route::post('/pesanan/{id}/ulasan', [CustomerController::class, 'submitReview'])->name('orders.review');
+    Route::post('/pesanan/{id}/pengajuan', [CustomerController::class, 'submitClaim'])->name('orders.claim');
+
+    // Klaim Voucher
+    Route::post('/voucher/klaim/{id}', [CustomerController::class, 'claimVoucher'])->name('voucher.claim');
+
+    // Pengaduan, Pusat Bantuan & Notifikasi
+    Route::get('/bantuan-notifikasi', [CustomerController::class, 'helpNotifications'])->name('help');
+    Route::post('/bantuan', [CustomerController::class, 'submitComplaint'])->name('help.store');
+    Route::post('/notifikasi/baca-semua', [CustomerController::class, 'readAllNotifications'])->name('notif.read');
+});
+
+// ==================== RESELLER ====================
+Route::middleware(['auth', 'role:reseller'])->prefix('reseller')->name('reseller.')->group(function () {
+    Route::get('/dashboard', [ResellerController::class, 'dashboard'])->name('dashboard');
+
+    // Kelola Produk
+    Route::get('/produk', [ResellerController::class, 'products'])->name('products');
+    Route::post('/produk', [ResellerController::class, 'storeProduct'])->name('products.store');
+    Route::put('/produk/{id}', [ResellerController::class, 'updateProduct'])->name('products.update');
+    Route::delete('/produk/{id}', [ResellerController::class, 'deleteProduct'])->name('products.delete');
+
+    // Kelola Pesanan, Transaksi, Laporan Penjualan
+    Route::get('/pesanan-transaksi', [ResellerController::class, 'ordersTransactions'])->name('orders');
+    Route::post('/pesanan/{id}/cetak-resi', [ResellerController::class, 'printReceipt'])->name('orders.receipt');
+    Route::get('/pesanan/{id}/label', [ResellerController::class, 'shippingLabel'])->name('orders.label');
+    Route::post('/pesanan/{id}/kirim', [ResellerController::class, 'shipOrder'])->name('orders.ship');
+    Route::get('/laporan/export', [ResellerController::class, 'exportSalesCsv'])->name('reports.export');
+
+    // Peringatan & Klarifikasi
+    Route::get('/peringatan', [ResellerController::class, 'warnings'])->name('warnings');
+    Route::post('/peringatan/{id}/klarifikasi', [ResellerController::class, 'submitClarification'])->name('warnings.clarify');
+
+    // Voucher Toko, Pengaturan Toko & Ganti Password
+    Route::get('/voucher-pengaturan', [ResellerController::class, 'vouchersSettings'])->name('settings');
+    Route::post('/voucher', [ResellerController::class, 'storeVoucher'])->name('vouchers.store');
+    Route::put('/voucher/{id}', [ResellerController::class, 'updateVoucher'])->name('vouchers.update');
+    Route::delete('/voucher/{id}', [ResellerController::class, 'deleteVoucher'])->name('vouchers.delete');
+    Route::post('/pengaturan-toko', [ResellerController::class, 'updateStore'])->name('store.update');
+    Route::post('/ganti-password', [ResellerController::class, 'updatePassword'])->name('password.update');
+});
+
+// ==================== SUPER ADMIN ====================
+Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/dashboard', [SuperAdminController::class, 'dashboard'])->name('dashboard');
+
+    // Verifikasi & Kelola UMKM
+    Route::get('/umkm', [SuperAdminController::class, 'umkm'])->name('umkm');
+    Route::post('/umkm/{id}/verifikasi', [SuperAdminController::class, 'verifyUmkm'])->name('umkm.verify');
+    Route::post('/umkm/{id}/toggle-status', [SuperAdminController::class, 'toggleStoreStatus'])->name('umkm.toggle');
+
+    // Kelola Kategori & Blog
+    Route::get('/katalog-blog', [SuperAdminController::class, 'catalogBlog'])->name('catalog');
+    Route::post('/kategori', [SuperAdminController::class, 'storeCategory'])->name('categories.store');
+    Route::put('/kategori/{id}', [SuperAdminController::class, 'updateCategory'])->name('categories.update');
+    Route::delete('/kategori/{id}', [SuperAdminController::class, 'deleteCategory'])->name('categories.delete');
+    Route::post('/blog', [SuperAdminController::class, 'storeBlog'])->name('blogs.store');
+    Route::put('/blog/{id}', [SuperAdminController::class, 'updateBlog'])->name('blogs.update');
+    Route::delete('/blog/{id}', [SuperAdminController::class, 'deleteBlog'])->name('blogs.delete');
+
+    // Pengaduan, Peringatan & Bantuan Customer
+    Route::get('/pengaduan-peringatan', [SuperAdminController::class, 'complaintsWarnings'])->name('complaints');
+    Route::post('/pengaduan/{id}/balas', [SuperAdminController::class, 'replyComplaint'])->name('complaints.reply');
+    Route::post('/peringatan', [SuperAdminController::class, 'sendWarning'])->name('warnings.store');
+    Route::post('/peringatan/{id}/tinjau', [SuperAdminController::class, 'reviewWarning'])->name('warnings.review');
+
+    // Laporan, Pengaturan & Voucher Marketplace
+    Route::get('/laporan-pengaturan', [SuperAdminController::class, 'reportsSettings'])->name('reports');
+    Route::post('/pengaturan-komisi', [SuperAdminController::class, 'updateCommissionTax'])->name('commission.update');
+    Route::post('/pengaturan-profil', [SuperAdminController::class, 'updateAdminProfile'])->name('profile.update');
+    Route::post('/voucher', [SuperAdminController::class, 'storeMarketplaceVoucher'])->name('vouchers.store');
+    Route::put('/voucher/{id}', [SuperAdminController::class, 'updateMarketplaceVoucher'])->name('vouchers.update');
+    Route::delete('/voucher/{id}', [SuperAdminController::class, 'deleteMarketplaceVoucher'])->name('vouchers.delete');
+});
