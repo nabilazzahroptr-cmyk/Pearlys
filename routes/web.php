@@ -1,7 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\{AuthController, CustomerController, ResellerController, SuperAdminController};
+use App\Http\Controllers\{
+    AuthController,
+    CustomerController,
+    ResellerController,
+    SuperAdminController,
+    ChatController
+};
 
 // ==================== PUBLIK (CUSTOMER TANPA LOGIN) ====================
 Route::get('/', [CustomerController::class, 'home'])->name('home');
@@ -18,6 +24,14 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 
 Route::get('/daftar-reseller', [AuthController::class, 'showResellerRegister'])->name('reseller.register');
 Route::post('/daftar-reseller', [AuthController::class, 'submitResellerRegister'])->name('reseller.register.post');
+
+// ==================== CHAT REAL-TIME CUSTOMER <-> RESELLER ====================
+Route::middleware(['auth'])->group(function () {
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/chat/mulai/{storeId}', [ChatController::class, 'start'])->name('chat.start');
+    Route::get('/chat/{conversationId}/messages', [ChatController::class, 'fetchMessages'])->name('chat.messages');
+    Route::post('/chat/{conversationId}/send', [ChatController::class, 'sendMessage'])->name('chat.send');
+});
 
 // ==================== CUSTOMER (WAJIB LOGIN) ====================
 Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {

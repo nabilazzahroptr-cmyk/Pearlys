@@ -42,22 +42,22 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:120',
-            'email' => 'required|email|unique:users,email',
-            'phone' => 'required|string|max:20',
+            'name'     => 'nullable|string|max:120',
+            'phone'    => 'required|string|max:20',
+            'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:6|confirmed',
         ]);
 
         $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'],
+            'name'     => $data['name'] ?: \Illuminate\Support\Str::title(str_replace(['.', '_'], ' ', \Illuminate\Support\Str::before($data['email'], '@'))),
+            'email'    => $data['email'],
+            'phone'    => $data['phone'],
             'password' => Hash::make($data['password']),
-            'role' => 'customer',
+            'role'     => 'customer',
         ]);
 
         Auth::login($user);
-        return redirect()->route('home')->with('success', 'Registrasi berhasil! Selamat datang di AuraGold.');
+        return redirect()->route('home')->with('success', 'Registrasi berhasil! Selamat datang di Pearlys.');
     }
 
     public function logout(Request $request)

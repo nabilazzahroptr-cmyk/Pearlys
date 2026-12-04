@@ -14,7 +14,11 @@ class CustomerController extends Controller
 {
     public function home(Request $request)
     {
-        $categories = Category::where('is_active', true)->where('show_in_catalog', true)->get();
+        $categories = Category::where('is_active', true)
+            ->where('show_in_catalog', true)
+            ->withCount('products')
+            ->get();
+
         $stores = Store::where('status', 'approved')->withCount('products')->take(8)->get();
 
         $query = Product::with(['store', 'category'])
@@ -36,10 +40,13 @@ class CustomerController extends Controller
         elseif ($request->sort === 'popular') $query->orderBy('sold_count', 'desc');
         else $query->latest();
 
-        $products = $query->paginate(12)->withQueryString();
-        $wishlistIds = Auth::check()? Wishlist::where('user_id', Auth::id())->pluck('product_id')->toArray(): [];
+        $products = $query->paginate(8)->withQueryString();
+        $wishlistIds = Auth::check()
+            ? Wishlist::where('user_id', Auth::id())->pluck('product_id')->toArray()
+            : [];
+        $latestReviews = Review::with(['user', 'product'])->latest()->take(3)->get();
 
-        return view('customer.home', compact('categories', 'stores', 'products', 'wishlistIds'));
+        return view('customer.home', compact('categories', 'stores', 'products', 'wishlistIds', 'latestReviews'));
     }
 
     public function productDetail(string $slug)
