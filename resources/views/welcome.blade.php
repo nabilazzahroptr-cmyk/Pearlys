@@ -9,7 +9,608 @@
         @fonts
 
         <!-- Styles / Scripts -->
-        @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @if (file_exists(public_path('b<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <!-- viewport membuat tampilan responsif (rapi di HP maupun laptop) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEARLYS — Kilau Feminin dalam Setiap Detail</title>
+
+    <!-- Mengambil font "Plus Jakarta Sans" dari Google Fonts agar tipografi terlihat modern & mewah -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Menghubungkan CSS & JS Tailwind dari Vite Laravel (otomatis jalan saat npm run dev aktif) -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!-- CSS tambahan kecil untuk font default & animasi teks berjalan (marquee) di bar promo atas -->
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .animate-marquee {
+            display: flex;
+            width: max-content;
+            animation: marquee 28s linear infinite;
+        }
+        /* Animasi berhenti sejenak saat kursor diarahkan ke teks berjalan */
+        .animate-marquee:hover {
+            animation-play-state: paused;
+        }
+    </style>
+</head>
+
+<!--
+    bg-[#FBF8F3] : Warna latar belakang krem lembut seperti di desain
+    text-[#2A1517]: Warna teks utama coklat tua/marun gelap
+    antialiased  : Membuat tepi huruf terlihat lebih halus
+-->
+<body class="bg-[#FBF8F3] text-[#2A1517] antialiased">
+
+    {{-- =====================================================================
+         DATA DUMMY SEMENTARA (KHUSUS FRONTEND)
+         Nanti teman backend-mu tinggal menghapus blok @php ini dan mengirim
+         data asli ($categories, $latestProducts, dll.) dari Controller.
+         Untuk mengganti gambar dengan fotomu sendiri, simpan fotonya di folder
+         public/images/ lalu ganti URL menjadi: asset('images/nama-file.jpg')
+    ===================================================================== --}}
+    @php
+        $categories = [
+            [
+                'name'  => 'Necklace',
+                'count' => '24 Model',
+                'image' => 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80',
+                'url'   => '#',
+            ],
+            [
+                'name'  => 'Bracelet',
+                'count' => '18 Model',
+                'image' => 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=600&q=80',
+                'url'   => '#',
+            ],
+            [
+                'name'  => 'Earrings',
+                'count' => '22 Model',
+                'image' => 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=600&q=80',
+                'url'   => '#',
+            ],
+            [
+                'name'  => 'Rings',
+                'count' => '16 Model',
+                'image' => 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80',
+                'url'   => '#',
+            ],
+        ];
+
+        $latestProducts = [
+            [
+                'name'     => 'Lumiere Pearl Choker',
+                'subtitle' => 'Necklace • Mutiara Air Tawar',
+                'price'    => 'Rp 280.000',
+                'rating'   => '4.9',
+                'badge'    => 'New Arrival',
+                'image'    => 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=600&q=80',
+            ],
+            [
+                'name'     => 'Coquette Bow Studs',
+                'subtitle' => 'Earrings • 18K Gold Plated',
+                'price'    => 'Rp 195.000',
+                'rating'   => '4.8',
+                'badge'    => 'New Arrival',
+                'image'    => 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80',
+            ],
+            [
+                'name'     => 'Crimson Garnet Ring',
+                'subtitle' => 'Rings • Batu Garnet Alami',
+                'price'    => 'Rp 245.000',
+                'rating'   => '5.0',
+                'badge'    => 'New Arrival',
+                'image'    => 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=600&q=80',
+            ],
+            [
+                'name'     => 'Pearl Claw',
+                'subtitle' => 'Bracelet',
+                'price'    => 'Rp 135.000',
+                'rating'   => '4.8',
+                'badge'    => 'New Arrival',
+                'image'    => 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=600&q=80',
+            ],
+        ];
+
+        $testimonials = [
+            [
+                'quote'    => '"Lumiere Pearl Choker-nya terlihat sangat mahal di leher. Sudah tiga kali dipakai ke acara malam dan warnanya tetap berkilau."',
+                'name'     => 'Nadia Putri',
+                'location' => 'Jakarta Selatan • Lumiere Pearl Choker',
+            ],
+            [
+                'quote'    => '"Pengiriman cepat dan kotak beludrunya rapi sekali. Cocok untuk kado sahabat tanpa perlu bungkus kado lagi."',
+                'name'     => 'Clarissa Wijaya',
+                'location' => 'Bandung • Crimson Garnet Ring',
+            ],
+            [
+                'quote'    => '"Jepit rambut Burgundy Pearl Claw-nya kokoh menahan rambut tebal tapi tetap ringan dan elegan dipakai ke kantor."',
+                'name'     => 'Amara Kusuma',
+                'location' => 'Surabaya • Burgundy Pearl Claw',
+            ],
+        ];
+    @endphp
+
+
+    {{-- =====================================================================
+         1. NAVBAR (MENU NAVIGASI ATAS)
+         sticky top-0 z-50 : Navbar tetap menempel di atas saat halaman di-scroll
+         bg-white/95       : Background putih sedikit transparan
+         backdrop-blur     : Efek kaca buram halus di belakang navbar
+    ===================================================================== --}}
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-[#EFE6DF]">
+        <!-- max-w-6xl mx-auto : Membatasi lebar konten di tengah agar rapi di layar lebar -->
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+
+            <!-- LOGO BRAND -->
+            <a href="#" class="text-xl font-extrabold tracking-widest text-[#640D14]">
+                PEARLYS
+            </a>
+
+            <!-- MENU TENGAH (Disembunyikan di HP dengan "hidden", muncul di layar sedang/laptop "md:flex") -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-[#6B5B57]">
+                <!-- Halaman aktif diberi warna marun & tebal -->
+                <a href="#" class="text-[#640D14] font-bold">Beranda</a>
+                <a href="#produk" class="hover:text-[#640D14] transition">Produk</a>
+                <a href="#lookbook" class="hover:text-[#640D14] transition">Tentang Kami</a>
+                <a href="#testimoni" class="hover:text-[#640D14] transition">Blog</a>
+                <a href="#" class="hover:text-[#640D14] transition">Pesanan Saya</a>
+            </nav>
+
+            <!-- AKSI KANAN (Login, Register, Ikon Keranjang, Ikon Profil) -->
+            <div class="flex items-center gap-3">
+                <!-- Link Login / Register (hanya tampil di layar sm ke atas) -->
+                <div class="hidden sm:flex items-center gap-1.5 text-xs font-medium text-[#6B5B57] mr-1">
+                    <a href="#" class="hover:text-[#640D14] transition">Login</a>
+                    <span class="text-[#C8B9B2]">/</span>
+                    <a href="#" class="hover:text-[#640D14] transition">Register</a>
+                </div>
+
+                <!-- Tombol Keranjang Belanja (lingkaran marun) -->
+                <a href="#" aria-label="Keranjang Belanja"
+                   class="w-9 h-9 rounded-full bg-[#640D14] hover:bg-[#4A0810] text-white flex items-center justify-center transition shadow-sm">
+                    <!-- Ikon tas belanja (SVG) -->
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l-1 13H7L6 7zm3 0V5a3 3 0 016 0v2" />
+                    </svg>
+                </a>
+
+                <!-- Tombol Profil Akun (lingkaran garis tipis) -->
+                <a href="#" aria-label="Profil Saya"
+                   class="w-9 h-9 rounded-full border border-[#E5D8D0] hover:border-[#640D14] text-[#640D14] flex items-center justify-center transition">
+                    <!-- Ikon user (SVG) -->
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+
+    {{-- =====================================================================
+         2. ANNOUNCEMENT BAR (BAR INFO PROMO BERJALAN DI BAWAH NAVBAR)
+         overflow-hidden : Memotong teks yang keluar layar agar tidak muncul scrollbar samping
+    ===================================================================== --}}
+    <div class="bg-[#4B0810] text-[#F5E6D3] text-[11px] sm:text-xs py-2 overflow-hidden">
+        <!-- Teks diduplikasi 2 kali agar animasi berjalan nyambung terus tanpa putus -->
+        <div class="animate-marquee gap-10">
+            @for ($i = 0; $i < 2; $i++)
+                <div class="flex items-center gap-10 pr-10 whitespace-nowrap">
+                    <span>✦ Necklace • Kalung Mutiara 18K — Diskon 15%</span>
+                    <span>✦ Bracelet • Gelang Rantai Mutiara Air Tawar</span>
+                    <span>✦ Earrings • Anting Pita &amp; Baroque Drops Baru</span>
+                    <span>✦ Rings • Cincin Crimson Garnet Seri Spesial</span>
+                </div>
+            @endfor
+        </div>
+    </div>
+
+
+    {{-- =====================================================================
+         KONTEN UTAMA HALAMAN (MAIN)
+         space-y-12 : Memberi jarak vertikal otomatis antar setiap section
+    ===================================================================== --}}
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-12">
+
+        {{-- =================================================================
+             3. HERO BANNER (SPANDUK UTAMA BAGIAN ATAS)
+             grid-cols-1 lg:grid-cols-12 : 1 kolom di HP, dibagi 12 kolom di laptop
+        ================================================================= --}}
+        <section class="rounded-3xl overflow-hidden shadow-xl bg-gradient-to-br from-[#4A0710] via-[#5D0B16] to-[#3B050C] grid grid-cols-1 lg:grid-cols-12">
+
+            <!-- BAGIAN KIRI HERO: Teks judul, tombol aksi, dan statistik (7 dari 12 kolom) -->
+            <div class="lg:col-span-7 p-8 sm:p-12 lg:p-14 flex flex-col justify-center text-white">
+
+                <!-- Badge kuning emas kecil di atas judul -->
+                <div>
+                    <span class="inline-block bg-[#C8A45B] text-[#35050B] text-[11px] font-bold px-3.5 py-1 rounded-full tracking-wide">
+                        Koleksi Musim Terbaru
+                    </span>
+                </div>
+
+                <!-- Judul utama (H1) -->
+                <h1 class="mt-5 text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight">
+                    Kilau Feminin<br>
+                    dalam<br>
+                    Setiap Detail
+                </h1>
+
+                <!-- Deskripsi singkat di bawah judul -->
+                <p class="mt-4 text-sm sm:text-base text-[#E6D2CC] max-w-md leading-relaxed">
+                    Aksesoris wanita berkarakter dengan sentuhan mutiara air tawar dan lapisan emas 18K.
+                    Dirancang untuk menemani gaya harian hingga momen istimewa.
+                </p>
+
+                <!-- Dua tombol CTA (Call To Action) -->
+                <div class="mt-7 flex flex-wrap items-center gap-3">
+                    <!-- Tombol utama warna emas -->
+                    <a href="#produk"
+                       class="inline-flex items-center gap-2 bg-[#C8A45B] hover:bg-[#b8944a] text-[#2F050A] text-sm font-bold px-6 py-2.5 rounded-full transition shadow-md">
+                        Shop Now
+                        <span>→</span>
+                    </a>
+
+                    <!-- Tombol sekunder model garis luar (outline) -->
+                    <a href="#produk"
+                       class="inline-flex items-center border border-[#C8A45B]/60 hover:bg-white/10 text-white text-sm font-semibold px-6 py-2.5 rounded-full transition">
+                        Produk Terbaru
+                    </a>
+                </div>
+
+                <!-- Garis pemisah & 3 keunggulan/statistik di bawah tombol -->
+                <div class="mt-10 pt-6 border-t border-white/15 grid grid-cols-3 gap-4 max-w-md">
+                    <div>
+                        <p class="text-sm sm:text-base font-extrabold text-[#DFBC72]">4,9 / 5</p>
+                        <p class="text-[11px] text-[#D8C0BA] mt-0.5">12.400+ Ulasan</p>
+                    </div>
+                    <div>
+                        <p class="text-sm sm:text-base font-extrabold text-white">18K Gold</p>
+                        <p class="text-[11px] text-[#D8C0BA] mt-0.5">Anti Karat &amp; Alergi</p>
+                    </div>
+                    <div>
+                        <p class="text-sm sm:text-base font-extrabold text-white">Gratis Ongkir</p>
+                        <p class="text-[11px] text-[#D8C0BA] mt-0.5">Min. Rp 250.000</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BAGIAN KANAN HERO: Gambar perhiasan utama (5 dari 12 kolom) -->
+            <div class="lg:col-span-5 relative min-h-[280px] lg:min-h-full">
+                <!-- object-cover : Memastikan foto memenuhi area tanpa gepeng/distorsi -->
+                <img src="https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?auto=format&fit=crop&w=900&q=80"
+                     alt="Kalung Mutiara Pearlys"
+                     class="w-full h-full object-cover">
+
+                <!-- Gradasi halus di sisi kiri foto agar menyatu mulus dengan background marun -->
+                <div class="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#4E0812] to-transparent"></div>
+            </div>
+        </section>
+
+
+        {{-- =================================================================
+             4. SEARCH BAR (KOLOM PENCARIAN PRODUK)
+        ================================================================= --}}
+        <section>
+            <!-- action="#" nanti bisa diarahkan teman backend ke route pencarian -->
+            <form action="#" method="GET"
+                  class="bg-white rounded-full border border-[#EAE0D8] shadow-sm p-2 pl-5 flex items-center gap-3 focus-within:border-[#640D14] transition">
+
+                <!-- Ikon kaca pembesar -->
+                <svg class="w-4 h-4 text-[#8C7A75] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+
+                <!-- Input teks pencarian (flex-1 artinya memenuhi sisa ruang kosong) -->
+                <input type="text"
+                       name="search"
+                       placeholder="Cari kalung, gelang, anting, cincin..."
+                       class="flex-1 bg-transparent text-sm text-[#2A1517] placeholder-[#9B8B86] focus:outline-none">
+
+                <!-- Tombol submit Cari -->
+                <button type="submit"
+                        class="bg-[#640D14] hover:bg-[#4B0810] text-white text-xs sm:text-sm font-semibold px-6 py-2 rounded-full transition cursor-pointer">
+                    Cari
+                </button>
+            </form>
+        </section>
+
+
+        {{-- =================================================================
+             5. SECTION KATEGORI: EMPAT KATEGORI PILIHAN
+        ================================================================= --}}
+        <section id="kategori">
+            <!-- Header judul section + link di kanan -->
+            <div class="flex items-end justify-between mb-6">
+                <div>
+                    <p class="text-[11px] font-bold tracking-widest text-[#8C2B32] uppercase">Kurasi Kategori</p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#2A1517] mt-0.5">Empat Kategori Pilihan</h2>
+                </div>
+                <a href="#produk" class="text-xs font-bold text-[#640D14] hover:underline whitespace-nowrap">
+                    Lihat Semua Produk →
+                </a>
+            </div>
+
+            <!-- Grid 4 kartu kategori: 1 kolom di HP kecil, 2 di tablet, 4 di laptop -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {{-- @foreach mengulang tampilan kartu untuk setiap item di array $categories --}}
+                @foreach ($categories as $category)
+                    <!-- class "group" dipakai agar saat kartu di-hover, gambar di dalamnya ikut membesar (group-hover:scale-105) -->
+                    <a href="{{ $category['url'] }}"
+                       class="group bg-white rounded-2xl overflow-hidden border border-[#EFE6DF] shadow-sm hover:shadow-md transition">
+
+                        <!-- Kotak gambar kategori dengan rasio 4:3 -->
+                        <div class="aspect-[4/3] overflow-hidden bg-[#F5ECE5]">
+                            <img src="{{ $category['image'] }}"
+                                 alt="{{ $category['name'] }}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        </div>
+
+                        <!-- Nama kategori & jumlah model di bawah gambar -->
+                        <div class="p-4 flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-sm text-[#2A1517]">{{ $category['name'] }}</h3>
+                                <p class="text-xs text-[#8C7A75] mt-0.5">{{ $category['count'] }}</p>
+                            </div>
+                            <span class="text-[#640D14] font-bold group-hover:translate-x-1 transition">→</span>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+
+
+        {{-- =================================================================
+             6. SECTION PRODUK TERBARU
+        ================================================================= --}}
+        <section id="produk">
+            <!-- Header section -->
+            <div class="flex items-end justify-between mb-6">
+                <div>
+                    <p class="text-[11px] font-bold tracking-widest text-[#8C2B32] uppercase">Baru Tiba</p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#2A1517] mt-0.5">Produk Terbaru</h2>
+                </div>
+                <a href="#" class="text-xs font-bold text-[#640D14] hover:underline whitespace-nowrap">
+                    Jelajahi Katalog →
+                </a>
+            </div>
+
+            <!-- Grid 4 kartu produk -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                @foreach ($latestProducts as $product)
+                    <!-- flex flex-col : Membuat isi kartu tersusun vertikal sehingga tombol di bawah selalu sejajar -->
+                    <div class="group bg-white rounded-2xl p-3.5 border border-[#EFE6DF] shadow-sm hover:shadow-md transition flex flex-col">
+
+                        <!-- Kotak foto produk (relative dipakai agar badge "New Arrival" bisa diletakkan di pojok foto) -->
+                        <div class="relative aspect-[4/5] rounded-xl overflow-hidden bg-[#F5ECE5]">
+                            <img src="{{ $product['image'] }}"
+                                 alt="{{ $product['name'] }}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+
+                            <!-- Badge New Arrival di pojok kiri atas foto -->
+                            <span class="absolute top-2.5 left-2.5 bg-[#C8A45B] text-[#35050B] text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                                {{ $product['badge'] }}
+                            </span>
+                        </div>
+
+                        <!-- Info nama produk, kategori, harga, & rating -->
+                        <div class="mt-3.5 flex-1 flex flex-col">
+                            <h3 class="font-bold text-sm text-[#2A1517] leading-snug">
+                                {{ $product['name'] }}
+                            </h3>
+                            <p class="text-[11px] text-[#8C7A75] mt-0.5">
+                                {{ $product['subtitle'] }}
+                            </p>
+
+                            <!-- Baris harga (kiri) dan rating bintang (kanan) -->
+                            <div class="mt-3 flex items-center justify-between">
+                                <span class="font-extrabold text-sm text-[#640D14]">
+                                    {{ $product['price'] }}
+                                </span>
+                                <span class="text-xs font-semibold text-[#640D14] flex items-center gap-1">
+                                    ★ <span class="text-[#5C4E4A]">{{ $product['rating'] }}</span>
+                                </span>
+                            </div>
+
+                            <!-- Tombol Tambah ke Keranjang (mt-auto mendorong tombol selalu rapat di bagian bawah kartu) -->
+                            <button type="button"
+                                    class="mt-3.5 w-full bg-[#640D14] hover:bg-[#4B0810] text-white text-xs font-semibold py-2.5 rounded-full transition cursor-pointer">
+                                Tambah ke Keranjang
+                            </button>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+
+        {{-- =================================================================
+             7. EDITORIAL LOOKBOOK: KOLEKSI PILIHAN & PRODUK TERLARIS
+        ================================================================= --}}
+        <section id="lookbook">
+            <div class="mb-6">
+                <p class="text-[11px] font-bold tracking-widest text-[#8C2B32] uppercase">Editorial Lookbook</p>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-[#2A1517] mt-0.5">Koleksi Pilihan &amp; Produk Terlaris</h2>
+            </div>
+
+            <!-- Grid 2 kartu melebar (1 kolom di HP, 2 kolom di layar md ke atas) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Kartu Lookbook 1: Golden Layering -->
+                <div class="bg-[#F3E5DC] rounded-2xl overflow-hidden grid grid-cols-12 min-h-[210px] shadow-sm">
+                    <div class="col-span-7 p-6 flex flex-col justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold tracking-widest text-[#8C2B32] uppercase">Best Seller</p>
+                            <h3 class="text-lg sm:text-xl font-extrabold text-[#2A1517] mt-1">Golden Layering</h3>
+                            <p class="text-xs text-[#6B5B57] mt-2 leading-relaxed">
+                                Paduan kalung rantai tipis dan liontin mutiara untuk tampilan leher yang jenjang.
+                            </p>
+                        </div>
+                        <a href="#produk" class="inline-flex items-center gap-1 text-xs font-bold text-[#640D14] hover:underline mt-4">
+                            Lihat Koleksi <span>→</span>
+                        </a>
+                    </div>
+                    <div class="col-span-5">
+                        <img src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=600&q=80"
+                             alt="Golden Layering"
+                             class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <!-- Kartu Lookbook 2: Baroque Drops -->
+                <div class="bg-[#F3E5DC] rounded-2xl overflow-hidden grid grid-cols-12 min-h-[210px] shadow-sm">
+                    <div class="col-span-7 p-6 flex flex-col justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold tracking-widest text-[#8C2B32] uppercase">Signature</p>
+                            <h3 class="text-lg sm:text-xl font-extrabold text-[#2A1517] mt-1">Baroque Drops</h3>
+                            <p class="text-xs text-[#6B5B57] mt-2 leading-relaxed">
+                                Anting hoop berlapis emas dengan mutiara barok organik yang ringan dipakai seharian.
+                            </p>
+                        </div>
+                        <a href="#produk" class="inline-flex items-center gap-1 text-xs font-bold text-[#640D14] hover:underline mt-4">
+                            Lihat Koleksi <span>→</span>
+                        </a>
+                    </div>
+                    <div class="col-span-5">
+                        <img src="https://images.unsplash.com/photo-1588444837495-c6cfeb53f32d?auto=format&fit=crop&w=600&q=80"
+                             alt="Baroque Drops"
+                             class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+        {{-- =================================================================
+             8. BANNER PROMO VOUCHER (KEMASAN HADIAH EKSKLUSIF)
+        ================================================================= --}}
+        <section class="rounded-3xl bg-gradient-to-r from-[#5A0913] to-[#740F1C] p-8 sm:p-12 text-white shadow-lg">
+            <div class="max-w-xl">
+                <!-- Badge emas -->
+                <span class="inline-block bg-[#C8A45B] text-[#35050B] text-[11px] font-bold px-3.5 py-1 rounded-full">
+                    Penawaran Khusus Atelier
+                </span>
+
+                <!-- Judul promo -->
+                <h2 class="mt-4 text-2xl sm:text-4xl font-extrabold leading-tight">
+                    Kemasan Hadiah Eksklusif<br>
+                    &amp; Potongan Rp 50.000
+                </h2>
+
+                <!-- Keterangan kode voucher -->
+                <p class="mt-3 text-xs sm:text-sm text-[#EAD7D2] leading-relaxed">
+                    Gunakan kode voucher <strong class="text-white font-extrabold">PEARLYSLOVE</strong> saat checkout
+                    untuk pembelian minimal Rp 400.000. Termasuk kartu ucapan tulisan tangan.
+                </p>
+
+                <!-- Tombol Belanja Sekarang -->
+                <a href="#produk"
+                   class="mt-6 inline-flex items-center gap-2 bg-[#C8A45B] hover:bg-[#b8944a] text-[#2F050A] text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full transition shadow-md">
+                    Belanja Sekarang <span>→</span>
+                </a>
+            </div>
+        </section>
+
+
+        {{-- =================================================================
+             9. SECTION TESTIMONI PELANGGAN
+        ================================================================= --}}
+        <section id="testimoni" class="pb-6">
+            <div class="mb-6">
+                <p class="text-[11px] font-bold tracking-widest text-[#8C2B32] uppercase">Cerita Pelanggan</p>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-[#2A1517] mt-0.5">Dipercaya Pecinta Aksesoris</h2>
+            </div>
+
+            <!-- Grid 3 kartu testimoni -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                @foreach ($testimonials as $item)
+                    <div class="bg-white rounded-2xl p-6 border border-[#EFE6DF] shadow-sm flex flex-col justify-between">
+                        <div>
+                            <!-- 5 bintang warna marun -->
+                            <div class="text-[#7A121D] text-sm tracking-wider mb-3">
+                                ★★★★★
+                            </div>
+                            <!-- Isi ulasan pelanggan -->
+                            <p class="text-xs sm:text-sm text-[#4A3B38] leading-relaxed">
+                                {{ $item['quote'] }}
+                            </p>
+                        </div>
+
+                        <!-- Nama & kota pembeli -->
+                        <div class="mt-5 pt-4 border-t border-[#F4ECE6]">
+                            <p class="font-bold text-sm text-[#2A1517]">{{ $item['name'] }}</p>
+                            <p class="text-[11px] text-[#8C7A75] mt-0.5">{{ $item['location'] }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+    </main>
+
+
+    {{-- =====================================================================
+         10. FOOTER (BAGIAN BAWAH HALAMAN)
+    ===================================================================== --}}
+    <footer class="bg-[#43060E] text-[#E6D5CE] mt-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
+
+            <!-- Kolom 1: Brand & Deskripsi -->
+            <div>
+                <h3 class="text-base font-extrabold tracking-widest text-[#DFBC72]">PEARLYS</h3>
+                <p class="mt-3 text-[#D2B9B2] leading-relaxed">
+                    Since 2021<br>
+                    Mutiara air tawar &amp; perhiasan berlapis emas 18K.
+                </p>
+            </div>
+
+            <!-- Kolom 2: Navigasi Menu -->
+            <div>
+                <h4 class="font-bold text-white mb-3">Menu</h4>
+                <ul class="space-y-2 text-[#D2B9B2]">
+                    <li><a href="#" class="hover:text-[#DFBC72] transition">Beranda</a></li>
+                    <li><a href="#produk" class="hover:text-[#DFBC72] transition">Produk</a></li>
+                    <li><a href="#testimoni" class="hover:text-[#DFBC72] transition">Blog</a></li>
+                    <li><a href="#" class="hover:text-[#DFBC72] transition">Pesanan Saya</a></li>
+                </ul>
+            </div>
+
+            <!-- Kolom 3: Kontak Usaha -->
+            <div>
+                <h4 class="font-bold text-white mb-3">Kontak Usaha</h4>
+                <ul class="space-y-2 text-[#D2B9B2]">
+                    <li>Instagram: @pearlys.atelier</li>
+                    <li>Email: hello@pearlys.id</li>
+                    <li>WhatsApp: +62 812-3456-7890</li>
+                </ul>
+            </div>
+
+            <!-- Kolom 4: Alamat Toko -->
+            <div>
+                <h4 class="font-bold text-white mb-3">Alamat</h4>
+                <p class="text-[#D2B9B2] leading-relaxed">
+                    GVWQ+2X3, Sumbul, Kec. Sinembah Tj. Muda Hilir,
+                    Kabupaten Deli Serdang, Sumatera Utara 20363
+                </p>
+            </div>
+
+        </div>
+    </footer>
+
+</body>
+</html>uild/manifest.json')) || file_exists(public_path('hot')))
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         @else
             <style>

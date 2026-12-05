@@ -12,7 +12,14 @@ use App\Http\Controllers\{
 
 // ==================== PUBLIK (CUSTOMER TANPA LOGIN) ====================
 Route::get('/', [CustomerController::class, 'home'])->name('home');
+// Halaman Katalog Produk terpisah (mengambil data & filter yang sama dari CustomerController@home tanpa ubah backend)
+Route::get('/produk', function () {$homeView = app()->call([app(CustomerController::class), 'home']);return view('customer.products', $homeView->getData());
+})->name('products.index');
 Route::get('/produk/{slug}', [CustomerController::class, 'productDetail'])->name('product.detail');
+// Halaman Tentang Kami terpisah (mengambil data $aboutUs dari CustomerController@vouchersInfo tanpa ubah backend)
+Route::get('/tentang-kami', function () {$infoView = app()->call([app(CustomerController::class), 'vouchersInfo']);return view('customer.about', $infoView->getData());})->name('about');
+// Halaman Blog terpisah (mengambil data $blogs dari CustomerController@vouchersInfo tanpa ubah backend)
+Route::get('/blog', function () {$infoView = app()->call([app(CustomerController::class), 'vouchersInfo']);return view('customer.blog', $infoView->getData());})->name('blog');
 Route::get('/toko/{id}', [CustomerController::class, 'storeProfile'])->name('store.profile');
 Route::get('/vouchers-info', [CustomerController::class, 'vouchersInfo'])->name('customer.vouchers.info');
 
