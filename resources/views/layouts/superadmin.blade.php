@@ -11,11 +11,11 @@
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FAF6F1; color: #2B0A0F; }
         [x-cloak] { display: none !important; }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(14px); }
-            to   { opacity: 1; transform: translateY(0); }
+        @keyframes fadeOnly {
+            from { opacity: 0; }
+            to   { opacity: 1; }
         }
-        .anim-enter { animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .anim-enter { animation: fadeOnly 0.3s ease; }
         .card-hover { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease; }
         .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -10px rgba(100, 13, 25, 0.14); }
     </style>

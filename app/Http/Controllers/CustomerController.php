@@ -374,6 +374,15 @@ class CustomerController extends Controller
             'media_type' => $type,
         ]);
 
+        if ($request->rating < 3) {
+            AppNotification::send(
+                $order->store->user_id,
+                "Ulasan Rating Rendah ({$request->rating}★) — {$order->order_number}",
+                Auth::user()->name . " memberi rating {$request->rating} bintang: \"" . Str::limit($request->comment, 90) . "\"",
+                'review_alert',
+                route('reseller.store')
+            );
+        }
         // Update rata-rata rating toko
         $avg = Review::whereHas('product', fn($q) => $q->where('store_id', $order->store_id))->avg('rating') ?? 5;
         $order->store->update(['rating_avg' => round($avg, 2)]);

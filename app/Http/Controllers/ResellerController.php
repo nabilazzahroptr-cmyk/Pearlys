@@ -3,76 +3,191 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Hash};
-
+use Illuminate\Support\Facades\{Auth, Hash, DB, Schema};
 use Illuminate\Support\Str;
-use App\Models\{Product, Category, Order, Voucher, Warning, AppNotification, User};
+use App\Models\{
+    Product, Category, Order, OrderItem, Review, Voucher, Warning, AppNotification, User, StoreChangeRequest, BackupLog
+};
 
 class ResellerController extends Controller
 {
     private function myStore()
     {
-        return Auth::user()->store;
+        return User::findOrFail(Auth::id())->store;
     }
 
+    // 1. DASHBOARD RESELLER
     public function dashboard()
     {
         $store = $this->myStore();
-        $totalSales = Order::where('store_id', $store->id)->where('payment_status', 'paid')->sum('subtotal');
-        $totalProducts = Product::where('store_id', $store->id)->count();
+
+        $totalSales     = Order::where('store_id', $store->id)->where('payment_status', 'paid')->sum('subtotal');
+        $totalProducts  = Product::where('store_id', $store->id)->count();
+        $activeProducts = Product::where('store_id', $store->id)->where('is_active', true)->count();
         $newOrdersCount = Order::where('store_id', $store->id)->whereIn('status', ['pending_payment', 'processing'])->count();
-        $completedOrdersCount = Order::where('store_id', $store->id)->where('status', 'completed')->count();
-        $recentOrders = Order::with('user')->where('store_id', $store->id)->latest()->take(6)->get();
-        $products = Product::with('category')->where('store_id', $store->id)->latest()->take(8)->get();
-        $notifications = AppNotification::where('user_id', Auth::id())->latest()->take(8)->get();
+        $completedCount = Order::where('store_id', $store->id)->where('status', 'completed')->count();
+        $totalOrders    = Order::where('store_id', $store->id)->count();
+
+        $recentOrders = Order::with(['user', 'items.product'])
+            ->where('store_id', $store->id)
+            ->latest()->take(5)->get();
+
+        // Notifikasi Terbaru di Dashboard KHUSUS tentang orderan (maks 30 untuk scroll jika > 4)
+        $orderNotifications = AppNotification::where('user_id', Auth::id())
+            ->where('type', 'order')
+            ->latest()->take(30)->get();
+
+        // Grafik Garis: 3 Produk dengan Penjualan Paling Banyak (6 Bulan Terakhir)
+        $top3Products = Product::where('store_id', $store->id)
+            ->orderByDesc('sold_count')
+            ->take(3)->get();
+
+        $chartMonths = [];
+        $monthKeys = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $d = now()->subMonths($i);
+            $chartMonths[] = $d->translatedFormat('M Y');
+            $monthKeys[]   = $d->format('Y-m');
+        }
+
+        $palette = ['#640D19', '#C9A24B', '#2E7D57'];
+        $chartSeries = [];
+        foreach ($top3Products as $idx => $prod) {
+            $monthlyQty = [];
+            foreach ($monthKeys as $ym) {
+                [$y, $m] = explode('-', $ym);
+                $qty = (int) OrderItem::where('product_id', $prod->id)
+                    ->whereHas('order', fn($q) => $q->where('store_id', $store->id)
+                        ->where('payment_status', 'paid')
+                        ->whereYear('created_at', $y)
+                        ->whereMonth('created_at', $m))
+                    ->sum('quantity');
+                $monthlyQty[] = $qty;
+            }
+            if (array_sum($monthlyQty) === 0 && $prod->sold_count > 0) {
+                $monthlyQty[5] = $prod->sold_count;
+            }
+            $chartSeries[] = [
+                'label' => Str::limit($prod->name, 26),
+                'data'  => $monthlyQty,
+                'color' => $palette[$idx % 3],
+            ];
+        }
 
         return view('reseller.dashboard', compact(
-            'store', 'totalSales', 'totalProducts', 'newOrdersCount',
-            'completedOrdersCount', 'recentOrders', 'products', 'notifications'
+            'store', 'totalSales', 'totalProducts', 'activeProducts',
+            'newOrdersCount', 'completedCount', 'totalOrders',
+            'recentOrders', 'orderNotifications', 'chartMonths', 'chartSeries'
         ));
     }
 
-    public function products()
+    // HAPUS NOTIFIKASI (Satuan & Grup Orderan / Non-Orderan)
+    public function deleteNotification(int $id)
+    {
+        AppNotification::where('user_id', Auth::id())->findOrFail($id)->delete();
+        return back()->with('success', 'Notifikasi dihapus.');
+    }
+
+    public function clearNotifications(string $group)
+    {
+        $query = AppNotification::where('user_id', Auth::id());
+        if ($group === 'order') {
+            $query->where('type', 'order');
+        } else {
+            $query->where('type', '!=', 'order');
+        }
+        $query->delete();
+        return back()->with('success', 'Semua notifikasi berhasil dibersihkan.');
+    }
+
+    // 2. TOKO SAYA / ETALASE (dengan ulasan customer)
+    public function myStorePage(Request $request)
     {
         $store = $this->myStore();
-        $products = Product::with('category')->where('store_id', $store->id)->latest()->get();
-        $categories = Category::where('is_active', true)->get();
-        $activeCount = $products->where('is_active', true)->count();
-        $lowStockCount = $products->where('stock', '<=', 5)->count();
+        $catId = $request->get('category', 'all');
+        $q     = $request->get('q', '');
 
-        return view('reseller.products', compact('store', 'products', 'categories', 'activeCount', 'lowStockCount'));
+        $query = Product::with(['category', 'reviews.user'])->where('store_id', $store->id)->latest();
+        if ($catId !== 'all') $query->where('category_id', $catId);
+        if ($q) $query->where('name', 'like', "%$q%");
+
+        $products       = $query->get();
+        $categories     = Category::where('is_active', true)->orderBy('name')->get();
+        $totalSold      = Product::where('store_id', $store->id)->sum('sold_count');
+        $activeProducts = Product::where('store_id', $store->id)->where('is_active', true)->count();
+
+        return view('reseller.store', compact('store', 'products', 'categories', 'catId', 'q', 'totalSold', 'activeProducts'));
+    }
+
+    // 3. KELOLA PRODUK TOKO
+    public function products(Request $request)
+    {
+        $store  = $this->myStore();
+        $card   = $request->get('card', 'all');
+        $status = $request->get('status', 'all');
+        $q      = $request->get('q', '');
+
+        $base = Product::where('store_id', $store->id);
+        $counts = [
+            'total'        => (clone $base)->count(),
+            'low_stock'    => (clone $base)->whereBetween('stock', [1, 5])->count(),
+            'out_of_stock' => (clone $base)->where('stock', '<=', 0)->count(),
+            'best_seller'  => (clone $base)->where('sold_count', '>', 0)->count(),
+        ];
+
+        $query = Product::with('category')->where('store_id', $store->id);
+
+        if ($card === 'low_stock') $query->whereBetween('stock', [1, 5]);
+        elseif ($card === 'out_of_stock') $query->where('stock', '<=', 0);
+        elseif ($card === 'best_seller') $query->orderByDesc('sold_count');
+
+        if ($status === 'active') $query->where('is_active', true);
+        elseif ($status === 'inactive') $query->where('is_active', false);
+
+        if ($q) {
+            $query->where(fn($s) => $s->where('name', 'like', "%$q%")->orWhere('sku', 'like', "%$q%"));
+        }
+
+        $products   = $card === 'best_seller' ? $query->get() : $query->latest()->get();
+        $categories = Category::where('is_active', true)->orderBy('name')->get();
+
+        return view('reseller.products', compact('store', 'products', 'categories', 'counts', 'card', 'status', 'q'));
     }
 
     public function storeProduct(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:160',
-            'category_id' => 'required|exists:categories,id',
-            'material' => 'required|string|max:100',
-            'purity_karat' => 'nullable|string|max:50',
-            'weight_gram' => 'required|numeric|min:0.1',
-            'size_spec' => 'nullable|string|max:80',
+            'name'             => 'required|string|max:160',
+            'category_id'      => 'required|exists:categories,id',
+            'material'         => 'nullable|string|max:100',
+            'purity_karat'     => 'nullable|string|max:50',
+            'weight_gram'      => 'required|numeric|min:0.1',
+            'size_spec'        => 'nullable|string|max:80',
             'certificate_code' => 'nullable|string|max:80',
-            'price' => 'required|integer|min:1000',
-            'stock' => 'required|integer|min:0',
-            'description' => 'required|string',
-            'image' => 'nullable|image|max:4096',
+            'price'            => 'required|integer|min:1000',
+            'stock'            => 'required|integer|min:0',
+            'description'      => 'required|string',
+            'image'            => 'nullable|image|max:4096',
         ]);
 
-        $data['store_id'] = $this->myStore()->id;
-        $data['slug'] = Str::slug($data['name']) . '-' . rand(1000, 9999);
+        $store = $this->myStore();
+        $data['store_id']  = $store->id;
+        $data['material']  = $data['material'] ?: 'Emas 18K & Mutiara';
+        $data['slug']      = Str::slug($data['name']) . '-' . rand(1000, 9999);
+        $data['sku']       = 'PRL-' . strtoupper(Str::random(5));
+        $data['is_active'] = true;
+
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
         }
 
         $product = Product::create($data);
-        
-        // Kirim notifikasi real-time ke semua Super Admin (muncul di Pusat Notifikasi Platform)
+
         foreach (User::where('role', 'superadmin')->get() as $admin) {
             AppNotification::send(
                 $admin->id,
                 'Pengajuan Produk Baru — ' . $product->name,
-                "{$this->myStore()->store_name} menambahkan 1 produk baru pada etalase.",
+                "{$store->store_name} menambahkan 1 produk baru pada etalase.",
                 'product',
                 route('superadmin.stores')
             );
@@ -85,23 +200,31 @@ class ResellerController extends Controller
     {
         $product = Product::where('store_id', $this->myStore()->id)->findOrFail($id);
         $data = $request->validate([
-            'name' => 'required|string|max:160',
-            'category_id' => 'required|exists:categories,id',
-            'material' => 'required|string|max:100',
-            'purity_karat' => 'nullable|string|max:50',
-            'weight_gram' => 'required|numeric|min:0.1',
-            'size_spec' => 'nullable|string|max:80',
+            'name'             => 'required|string|max:160',
+            'category_id'      => 'required|exists:categories,id',
+            'material'         => 'nullable|string|max:100',
+            'purity_karat'     => 'nullable|string|max:50',
+            'weight_gram'      => 'required|numeric|min:0.1',
+            'size_spec'        => 'nullable|string|max:80',
             'certificate_code' => 'nullable|string|max:80',
-            'price' => 'required|integer|min:1000',
-            'stock' => 'required|integer|min:0',
-            'description' => 'required|string',
-            'image' => 'nullable|image|max:4096',
+            'price'            => 'required|integer|min:1000',
+            'stock'            => 'required|integer|min:0',
+            'description'      => 'required|string',
+            'image'            => 'nullable|image|max:4096',
         ]);
+
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
         }
         $product->update($data);
         return back()->with('success', 'Informasi produk berhasil diperbarui.');
+    }
+
+    public function toggleProduct(int $id)
+    {
+        $product = Product::where('store_id', $this->myStore()->id)->findOrFail($id);
+        $product->update(['is_active' => !$product->is_active]);
+        return back()->with('success', "Produk \"{$product->name}\" kini " . ($product->is_active ? 'Aktif di etalase' : 'Dinonaktifkan') . '.');
     }
 
     public function deleteProduct(int $id)
@@ -110,37 +233,68 @@ class ResellerController extends Controller
         return back()->with('success', 'Produk berhasil dihapus.');
     }
 
-    public function ordersTransactions()
+    // 4. KELOLA PESANAN & PENGIRIMAN
+    public function orders(Request $request)
     {
-        $store = $this->myStore();
-        $orders = Order::with(['user', 'items'])->where('store_id', $store->id)->latest()->get();
+        $store  = $this->myStore();
+        $status = $request->get('status', 'all');
+        $q      = $request->get('q', '');
 
-        $paidOrders = $orders->where('payment_status', 'paid');
-        $grossIncome = $paidOrders->sum('subtotal');
-        $totalCommission = $paidOrders->sum('commission_amount');
-        $netIncome = $grossIncome - $totalCommission - $paidOrders->sum('store_discount');
-        $unpaidCount = $orders->where('payment_status', 'unpaid')->count();
-        $refundCount = $orders->where('payment_status', 'refunded')->count();
-        $completedCount = $orders->where('status', 'completed')->count();
-        $totalProducts = Product::where('store_id', $store->id)->count();
+        $base = Order::where('store_id', $store->id);
+        $counts = [
+            'pending_payment' => (clone $base)->where('status', 'pending_payment')->count(),
+            'processing'      => (clone $base)->where('status', 'processing')->count(),
+            'ready_to_ship'   => (clone $base)->where('status', 'ready_to_ship')->count(),
+            'shipped'         => (clone $base)->where('status', 'shipped')->count(),
+            'completed'       => (clone $base)->where('status', 'completed')->count(),
+            'cancelled'       => (clone $base)->where('status', 'cancelled')->count(),
+        ];
 
-        return view('reseller.orders-transactions', compact(
-            'store', 'orders', 'grossIncome', 'netIncome', 'totalCommission',
-            'unpaidCount', 'refundCount', 'completedCount', 'totalProducts'
-        ));
+        $query = Order::with(['user', 'items.product'])->where('store_id', $store->id)->latest();
+        if ($status !== 'all') $query->where('status', $status);
+        if ($q) {
+            $query->where(fn($s) => $s->where('order_number', 'like', "%$q%")->orWhere('tracking_number', 'like', "%$q%"));
+        }
+
+        $orders = $query->get();
+        return view('reseller.orders', compact('store', 'orders', 'counts', 'status', 'q'));
     }
 
-    public function printReceipt(int $id)
+    public function acceptOrder(int $id)
     {
         $order = Order::where('store_id', $this->myStore()->id)->findOrFail($id);
-        $resi = $order->tracking_number ?: 'RESI-' . strtoupper(Str::random(10));
-        $order->update([
-            'tracking_number' => $resi,
-            'status' => 'ready_to_ship',
-        ]);
+        $resi  = $order->tracking_number ?: 'PRL-RESI-' . date('Y') . str_pad($order->id, 4, '0', STR_PAD_LEFT);
+        $order->update(['status' => 'processing', 'tracking_number' => $resi]);
+        AppNotification::send($order->user_id, 'Pesanan Diproses Penjual', "Pesanan {$order->order_number} sedang disiapkan dengan resi {$resi}.", 'order', route('customer.orders'));
+        return back()->with('success', "Pesanan diterima & nomor resi {$resi} diterbitkan.");
+    }
 
-        AppNotification::send($order->user_id, 'Pesanan Siap Kirim', "Resi {$resi} telah dicetak untuk pesanan {$order->order_number}.", 'order', route('customer.orders'));
-        return redirect()->route('reseller.orders.label', $order->id);
+    public function markReadyToShip(int $id)
+    {
+        $order = Order::where('store_id', $this->myStore()->id)->findOrFail($id);
+        $resi  = $order->tracking_number ?: 'PRL-RESI-' . date('Y') . str_pad($order->id, 4, '0', STR_PAD_LEFT);
+        $order->update(['status' => 'ready_to_ship', 'tracking_number' => $resi]);
+        AppNotification::send($order->user_id, 'Pesanan Siap Kirim', "Pesanan {$order->order_number} selesai dikemas (Resi: {$resi}).", 'order', route('customer.orders'));
+        return back()->with('success', 'Pesanan selesai dikemas dan berstatus Siap Kirim.');
+    }
+
+    public function shipOrder(int $id)
+    {
+        $order = Order::where('store_id', $this->myStore()->id)->findOrFail($id);
+        $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        AppNotification::send($order->user_id, 'Pesanan Dalam Pengiriman!', "Pesanan {$order->order_number} telah diserahkan ke kurir ({$order->courier}).", 'order', route('customer.orders'));
+        return back()->with('success', 'Paket diserahkan ke kurir! Status berubah menjadi Dikirim.');
+    }
+
+    public function markCompleted(int $id)
+    {
+        $order = Order::where('store_id', $this->myStore()->id)->findOrFail($id);
+        $order->update(['status' => 'completed', 'completed_at' => now()]);
+        foreach ($order->items as $item) {
+            $item->product?->increment('sold_count', $item->quantity);
+        }
+        AppNotification::send($order->user_id, 'Pesanan Selesai', "Pesanan {$order->order_number} telah selesai. Silakan berikan ulasan Anda.", 'order', route('customer.orders'));
+        return back()->with('success', 'Pesanan ditandai selesai.');
     }
 
     public function shippingLabel(int $id)
@@ -149,39 +303,154 @@ class ResellerController extends Controller
         return view('reseller.shipping-label', compact('order'));
     }
 
-    public function shipOrder(int $id)
+    // 5. TRANSAKSI TOKO BULANAN + EXPORT EXCEL RESMI
+    public function transactions(Request $request)
     {
-        $order = Order::where('store_id', $this->myStore()->id)->where('status', 'ready_to_ship')->findOrFail($id);
-        $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        $store  = $this->myStore();
+        $month  = $request->get('month', now()->format('Y-m'));
+        $status = $request->get('status', 'all');
+        $q      = $request->get('q', '');
 
-        AppNotification::send($order->user_id, 'Pesanan Sedang Dikirim!', "Pesanan {$order->order_number} (Resi: {$order->tracking_number}) telah diserahkan ke kurir.", 'order', route('customer.orders'));
-        return back()->with('success', 'Paket diserahkan ke kurir! Status berubah menjadi Dikirim.');
+        $query = Order::with('user')->where('store_id', $store->id)->latest();
+        if ($month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$y, $m] = explode('-', $month);
+            $query->whereYear('created_at', $y)->whereMonth('created_at', $m);
+        }
+
+        $allMonthOrders = (clone $query)->get();
+        $totalIncome = $allMonthOrders->where('payment_status', 'paid')->sum('subtotal');
+        $paidCount   = $allMonthOrders->where('payment_status', 'paid')->count();
+        $unpaidCount = $allMonthOrders->where('payment_status', 'unpaid')->count();
+        $refundCount = $allMonthOrders->where('payment_status', 'refunded')->count();
+
+        if ($status !== 'all') $query->where('payment_status', $status);
+        if ($q) {
+            $query->where(fn($s) => $s->where('order_number', 'like', "%$q%")
+                ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%$q%")));
+        }
+
+        $orders = $query->get();
+        return view('reseller.transactions', compact(
+            'store', 'orders', 'month', 'status', 'q',
+            'totalIncome', 'paidCount', 'unpaidCount', 'refundCount'
+        ));
     }
 
-    public function exportSalesCsv()
+    public function exportTransactionsExcel(Request $request)
     {
         $store = $this->myStore();
-        $orders = Order::with('user')->where('store_id', $store->id)->where('payment_status', 'paid')->latest()->get();
+        $month = $request->get('month', now()->format('Y-m'));
 
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="laporan-penjualan-' . date('Ymd') . '.csv"',
-        ];
+        $query = Order::with('user')->where('store_id', $store->id)->latest();
+        $periodLabel = 'Semua Periode';
+        if ($month !== 'all' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$y, $m] = explode('-', $month);
+            $query->whereYear('created_at', $y)->whereMonth('created_at', $m);
+            $periodLabel = \Carbon\Carbon::createFromDate($y, $m, 1)->translatedFormat('F Y');
+        }
+        $orders = $query->get();
+        $totalPaid = $orders->where('payment_status', 'paid')->sum('subtotal');
 
-        return response()->stream(function () use ($orders) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, ['No Pesanan', 'Tanggal', 'Customer', 'Subtotal', 'Diskon Toko', 'Komisi Marketplace', 'Pendapatan Bersih', 'Status']);
-            foreach ($orders as $o) {
-                $net = $o->subtotal - $o->store_discount - $o->commission_amount;
-                fputcsv($out, [$o->order_number, $o->created_at->format('Y-m-d H:i'), $o->user->name, $o->subtotal, $o->store_discount, $o->commission_amount, $net, $o->status]);
-            }
-            fclose($out);
-        }, 200, $headers);
+        $html = view('reseller.exports.transactions-excel', compact('store', 'orders', 'periodLabel', 'totalPaid'))->render();
+
+        return response($html, 200, [
+            'Content-Type'        => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="Laporan-Transaksi-' . Str::slug($store->store_name) . '-' . $month . '.xls"',
+        ]);
     }
 
+    // 6. LAPORAN PENJUALAN + EXPORT PDF & EXCEL RESMI
+    private function buildSalesReportData(string $period): array
+    {
+        $store = $this->myStore();
+        $query = Order::with(['items.product.category'])->where('store_id', $store->id)->where('payment_status', 'paid');
+
+        $periodLabel = 'Bulanan (' . now()->translatedFormat('F Y') . ')';
+        if ($period === 'daily') {
+            $query->whereDate('created_at', today());
+            $periodLabel = 'Harian (' . now()->translatedFormat('d F Y') . ')';
+        } elseif ($period === 'weekly') {
+            $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+            $periodLabel = 'Mingguan (' . now()->startOfWeek()->format('d M') . ' – ' . now()->endOfWeek()->format('d M Y') . ')';
+        } else {
+            $query->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month);
+        }
+
+        $orders         = $query->get();
+        $grossSales     = $orders->sum('subtotal');
+        $commissionSum  = $orders->sum('commission_amount');
+        $discountSum    = $orders->sum('store_discount');
+        $netIncome      = max(0, $grossSales - $commissionSum - $discountSum);
+        $completedCount = $orders->where('status', 'completed')->count();
+        $totalOrders    = max(1, $orders->count());
+        $completionRate = round(($completedCount / $totalOrders) * 100, 1);
+
+        $productRows = [];
+        $totalQtySold = 0;
+        foreach ($orders as $o) {
+            foreach ($o->items as $it) {
+                $totalQtySold += $it->quantity;
+                $pid = $it->product_id;
+                if (!isset($productRows[$pid])) {
+                    $productRows[$pid] = [
+                        'name'     => $it->product_name,
+                        'category' => $it->product?->category?->name ?? 'Perhiasan',
+                        'qty'      => 0,
+                        'price'    => $it->price,
+                        'subtotal' => 0,
+                        'image'    => $it->product?->image,
+                    ];
+                }
+                $productRows[$pid]['qty']      += $it->quantity;
+                $productRows[$pid]['subtotal'] += $it->subtotal;
+            }
+        }
+        usort($productRows, fn($a, $b) => $b['subtotal'] <=> $a['subtotal']);
+
+        $weeks = [];
+        for ($w = 3; $w >= 0; $w--) {
+            $start = now()->subWeeks($w)->startOfWeek();
+            $end   = now()->subWeeks($w)->endOfWeek();
+            $val   = (int) Order::where('store_id', $store->id)->where('payment_status', 'paid')->whereBetween('created_at', [$start, $end])->sum('subtotal');
+            $weeks[] = ['label' => 'Mg ' . (4 - $w), 'value' => $val];
+        }
+        $maxWeek = max(1, collect($weeks)->max('value'));
+
+        $docNumber = 'RPT-SLR-' . now()->format('Y-m') . '-' . str_pad($store->id, 3, '0', STR_PAD_LEFT);
+
+        return compact(
+            'store', 'period', 'periodLabel', 'grossSales', 'netIncome', 'commissionSum',
+            'totalQtySold', 'completedCount', 'completionRate', 'productRows', 'weeks', 'maxWeek', 'docNumber'
+        );
+    }
+
+    public function reports(Request $request)
+    {
+        $period = $request->get('period', 'monthly');
+        return view('reseller.reports', $this->buildSalesReportData($period));
+    }
+
+    public function exportSalesExcel(Request $request)
+    {
+        $data = $this->buildSalesReportData($request->get('period', 'monthly'));
+        $html = view('reseller.exports.sales-excel', $data)->render();
+
+        return response($html, 200, [
+            'Content-Type'        => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="Laporan-Penjualan-' . Str::slug($data['store']->store_name) . '-' . now()->format('Ymd') . '.xls"',
+        ]);
+    }
+
+    public function exportSalesPdf(Request $request)
+    {
+        $data = $this->buildSalesReportData($request->get('period', 'monthly'));
+        return view('reseller.exports.sales-pdf', $data);
+    }
+
+    // 7. PERINGATAN ADMIN
     public function warnings()
     {
-        $store = $this->myStore();
+        $store    = $this->myStore();
         $warnings = Warning::where('store_id', $store->id)->latest()->get();
         return view('reseller.warnings', compact('store', 'warnings'));
     }
@@ -190,8 +459,8 @@ class ResellerController extends Controller
     {
         $warning = Warning::where('store_id', $this->myStore()->id)->findOrFail($id);
         $request->validate([
-            'clarification_text' => 'required|string',
-            'clarification_photo' => 'nullable|image|max:4096',
+            'clarification_text'  => 'required|string',
+            'clarification_photo' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
         $photo = $request->hasFile('clarification_photo')
@@ -199,40 +468,432 @@ class ResellerController extends Controller
             : $warning->clarification_photo;
 
         $warning->update([
-            'clarification_text' => $request->clarification_text,
+            'clarification_text'  => $request->clarification_text,
             'clarification_photo' => $photo,
-            'status' => 'clarified',
+            'status'              => 'clarified',
         ]);
 
         foreach (User::where('role', 'superadmin')->get() as $admin) {
-            AppNotification::send($admin->id, 'Klarifikasi Peringatan Masuk', "Toko {$this->myStore()->store_name} mengirim klarifikasi atas peringatan: {$warning->title}", 'warning', route('superadmin.complaints'));
+            AppNotification::send($admin->id, 'Klarifikasi Peringatan Masuk', "Toko {$this->myStore()->store_name} mengirim klarifikasi: {$warning->title}", 'warning', route('superadmin.complaints'));
         }
 
-        return back()->with('success', 'Klarifikasi berhasil dikirim untuk ditinjau oleh Super Admin.');
+        return back()->with('success', 'Klarifikasi berhasil dikirim ke Super Admin.');
     }
 
-    public function vouchersSettings()
+    // 8. RESPON KOMENTAR & ULASAN CUSTOMER
+    public function reviews(Request $request)
+    {
+        $store  = $this->myStore();
+        $rating = $request->get('rating', 'all');
+        $filter = $request->get('filter', 'all');
+        $q      = $request->get('q', '');
+
+        $base = Review::whereHas('product', fn($p) => $p->where('store_id', $store->id));
+        $counts = [
+            'all'        => (clone $base)->count(),
+            'unreplied'  => (clone $base)->whereNull('seller_reply')->count(),
+            'with_media' => (clone $base)->whereNotNull('media_path')->count(),
+        ];
+
+        $query = Review::with(['product', 'user', 'order'])
+            ->whereHas('product', fn($p) => $p->where('store_id', $store->id))
+            ->latest();
+
+        if ($rating !== 'all' && in_array((int)$rating, [1, 2, 3, 4, 5])) {
+            $query->where('rating', (int)$rating);
+        }
+        if ($filter === 'unreplied') {
+            $query->whereNull('seller_reply');
+        } elseif ($filter === 'with_media') {
+            $query->whereNotNull('media_path');
+        }
+        if ($q) {
+            $query->where(fn($s) => $s->where('comment', 'like', "%$q%")
+                ->orWhereHas('product', fn($p) => $p->where('name', 'like', "%$q%"))
+                ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%$q%")));
+        }
+
+        $reviews = $query->get();
+        return view('reseller.reviews', compact('store', 'reviews', 'counts', 'rating', 'filter', 'q'));
+    }
+
+    public function replyReview(Request $request, int $id)
+    {
+        $store  = $this->myStore();
+        $review = Review::with('product')
+            ->whereHas('product', fn($p) => $p->where('store_id', $store->id))
+            ->findOrFail($id);
+
+        $request->validate(['seller_reply' => 'required|string|max:1500']);
+
+        $review->update([
+            'seller_reply' => $request->seller_reply,
+            'replied_at'   => now(),
+        ]);
+
+        AppNotification::send(
+            $review->user_id,
+            "Balasan dari {$store->store_name}",
+            "Penjual membalas ulasan Anda pada produk {$review->product->name}.",
+            'info',
+            route('product.detail', $review->product->slug)
+        );
+
+        return back()->with('success', 'Balasan komentar berhasil dikirim dan tampil di halaman produk!');
+    }
+
+    // 9. PENGATURAN TOKO, AJUKAN PERUBAHAN INFO TOKO & VOUCHER TOKO
+    public function settings()
+    {
+        $store          = $this->myStore();
+        $vouchers       = Voucher::where('store_id', $store->id)->latest()->get();
+        $changeRequests = StoreChangeRequest::where('store_id', $store->id)->latest()->take(5)->get();
+        $categories     = Category::where('is_active', true)->orderBy('name')->get();
+        $backupLogs     = BackupLog::where('user_id', Auth::id())->latest()->take(15)->get();
+
+        return view('reseller.settings', compact('store', 'vouchers', 'changeRequests', 'categories', 'backupLogs'));
+    }
+
+    // BACKUP DATA KHUSUS TOKO RESELLER (TERISOLASI PER TOKO)
+    public function downloadStoreBackup(Request $request)
     {
         $store = $this->myStore();
-        $vouchers = Voucher::where('store_id', $store->id)->latest()->get();
-        return view('reseller.vouchers-settings', compact('store', 'vouchers'));
+
+        $orderIds   = Order::where('store_id', $store->id)->pluck('id')->toArray();
+        $productIds = Product::where('store_id', $store->id)->pluck('id')->toArray();
+
+        $tablesData = [
+            'store'       => DB::table('stores')->where('id', $store->id)->get()->map(fn($r) => (array) $r)->toArray(),
+            'products'    => DB::table('products')->where('store_id', $store->id)->get()->map(fn($r) => (array) $r)->toArray(),
+            'vouchers'    => DB::table('vouchers')->where('store_id', $store->id)->get()->map(fn($r) => (array) $r)->toArray(),
+            'orders'      => DB::table('orders')->where('store_id', $store->id)->get()->map(fn($r) => (array) $r)->toArray(),
+            'order_items' => count($orderIds) ? DB::table('order_items')->whereIn('order_id', $orderIds)->get()->map(fn($r) => (array) $r)->toArray() : [],
+            'reviews'     => count($productIds) ? DB::table('reviews')->whereIn('product_id', $productIds)->get()->map(fn($r) => (array) $r)->toArray() : [],
+        ];
+
+        $totalRecords = array_sum(array_map('count', $tablesData));
+        $checksum     = hash('sha256', json_encode($tablesData));
+        $fileName     = 'pearlys_toko_' . Str::slug($store->store_name) . '_' . now()->format('Ymd_His') . '.json';
+
+        $payload = [
+            'app'             => 'Pearlys Seller Backup',
+            'scope'           => 'reseller_store',
+            'store_id'        => $store->id,
+            'store_name'      => $store->store_name,
+            'exported_at'     => now()->toIso8601String(),
+            'exported_by'     => Auth::user()->name . ' (' . Auth::user()->email . ')',
+            'ip_address'      => $request->ip(),
+            'total_records'   => $totalRecords,
+            'checksum_sha256' => $checksum,
+            'tables'          => $tablesData,
+        ];
+
+        $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+
+        BackupLog::create([
+            'user_id'         => Auth::id(),
+            'actor_name'      => Auth::user()->name,
+            'action_type'     => 'backup',
+            'file_name'       => $fileName,
+            'file_size_bytes' => strlen($json),
+            'total_records'   => $totalRecords,
+            'checksum_sha256' => $checksum,
+            'ip_address'      => $request->ip(),
+            'user_agent'      => Str::limit($request->userAgent() ?? 'Unknown', 180),
+            'status'          => 'success',
+            'notes'           => "Backup penuh data toko {$store->store_name} berhasil diunduh.",
+        ]);
+
+        return response()->streamDownload(function () use ($json) {
+            echo $json;
+        }, $fileName, ['Content-Type' => 'application/json']);
+    }
+
+    // PULIHKAN DATA KHUSUS TOKO RESELLER
+    public function restoreStoreBackup(Request $request)
+    {
+        $request->validate([
+            'backup_file'       => 'required|file|max:25600',
+            'confirmation_text' => 'required|string',
+        ]);
+
+        if (trim($request->confirmation_text) !== 'Ya, saya ingin memulihkan data') {
+            return back()->with('error', 'Kalimat konfirmasi salah! Ketik persis: Ya, saya ingin memulihkan data');
+        }
+
+        $store   = $this->myStore();
+        $file    = $request->file('backup_file');
+        $payload = json_decode(file_get_contents($file->getRealPath()), true);
+
+        if (!is_array($payload) || ($payload['scope'] ?? '') !== 'reseller_store' || empty($payload['tables']) || empty($payload['checksum_sha256'])) {
+            return back()->with('error', 'File bukan file backup toko resmi Pearlys.');
+        }
+
+        if ((int) ($payload['store_id'] ?? 0) !== (int) $store->id) {
+            return back()->with('error', 'File backup ini bukan milik toko Anda. Pemulihan ditolak.');
+        }
+
+        $recalculated = hash('sha256', json_encode($payload['tables']));
+        if (!hash_equals($payload['checksum_sha256'], $recalculated)) {
+            BackupLog::create([
+                'user_id'         => Auth::id(),
+                'actor_name'      => Auth::user()->name,
+                'action_type'     => 'restore',
+                'file_name'       => $file->getClientOriginalName(),
+                'file_size_bytes' => $file->getSize(),
+                'total_records'   => 0,
+                'checksum_sha256' => $recalculated,
+                'ip_address'      => $request->ip(),
+                'user_agent'      => Str::limit($request->userAgent() ?? 'Unknown', 180),
+                'status'          => 'failed',
+                'notes'           => 'Pemulihan gagal: Integritas file tidak cocok (file rusak/dimodifikasi).',
+            ]);
+            return back()->with('error', 'Integritas file backup tidak valid. Pemulihan dibatalkan.');
+        }
+
+        $restored = 0;
+        try {
+            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+
+            // 1. Pulihkan info toko
+            if (!empty($payload['tables']['store'][0])) {
+                $stRow = $payload['tables']['store'][0];
+                unset($stRow['id'], $stRow['user_id']);
+                DB::table('stores')->where('id', $store->id)->update($stRow);
+                $restored++;
+            }
+
+            // 2. Pulihkan Produk toko ini
+            $oldProdIds = DB::table('products')->where('store_id', $store->id)->pluck('id')->toArray();
+            if (count($oldProdIds)) DB::table('reviews')->whereIn('product_id', $oldProdIds)->delete();
+            DB::table('products')->where('store_id', $store->id)->delete();
+            foreach ($payload['tables']['products'] ?? [] as $row) {
+                $row['store_id'] = $store->id;
+                DB::table('products')->insert($row);
+                $restored++;
+            }
+
+            // 3. Pulihkan Voucher toko ini
+            DB::table('vouchers')->where('store_id', $store->id)->delete();
+            foreach ($payload['tables']['vouchers'] ?? [] as $row) {
+                $row['store_id'] = $store->id;
+                DB::table('vouchers')->insert($row);
+                $restored++;
+            }
+
+            // 4. Pulihkan Order & Order Items toko ini
+            $oldOrderIds = DB::table('orders')->where('store_id', $store->id)->pluck('id')->toArray();
+            if (count($oldOrderIds)) DB::table('order_items')->whereIn('order_id', $oldOrderIds)->delete();
+            DB::table('orders')->where('store_id', $store->id)->delete();
+            foreach ($payload['tables']['orders'] ?? [] as $row) {
+                $row['store_id'] = $store->id;
+                DB::table('orders')->insert($row);
+                $restored++;
+            }
+            foreach ($payload['tables']['order_items'] ?? [] as $row) {
+                DB::table('order_items')->insert($row);
+                $restored++;
+            }
+
+            // 5. Pulihkan Reviews produk toko ini
+            foreach ($payload['tables']['reviews'] ?? [] as $row) {
+                DB::table('reviews')->insert($row);
+                $restored++;
+            }
+
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+            BackupLog::create([
+                'user_id'         => Auth::id(),
+                'actor_name'      => Auth::user()->name,
+                'action_type'     => 'restore',
+                'file_name'       => $file->getClientOriginalName(),
+                'file_size_bytes' => $file->getSize(),
+                'total_records'   => $restored,
+                'checksum_sha256' => $recalculated,
+                'ip_address'      => $request->ip(),
+                'user_agent'      => Str::limit($request->userAgent() ?? 'Unknown', 180),
+                'status'          => 'success',
+                'notes'           => 'Data toko berhasil dipulihkan dari backup tanggal ' . ($payload['exported_at'] ?? '-'),
+            ]);
+
+            return back()->with('success', "Pemulihan data toko berhasil! {$restored} baris data telah dikembalikan.");
+        } catch (\Throwable $e) {
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+            return back()->with('error', 'Gagal memulihkan data toko: ' . $e->getMessage());
+        }
+    }
+
+    // HAPUS AKUN RESELLER / TOKO PERMANEN (Data Reseller Dihapus Total, Akun Customer Tetap Aktif!)
+    public function deleteResellerAccount(Request $request)
+    {
+        $request->validate([
+            'current_password'  => 'required',
+            'confirmation_text' => 'required|string',
+        ]);
+
+        if (trim($request->confirmation_text) !== 'Ya, saya ingin menghapus toko') {
+            return back()->with('error', 'Kalimat konfirmasi tidak cocok! Ketik persis: Ya, saya ingin menghapus toko');
+        }
+
+        $user = User::findOrFail(Auth::id());
+        if (!Hash::check($request->current_password, $user->password)) {
+            return back()->with('error', 'Password yang Anda masukkan salah.');
+        }
+
+        $store     = $this->myStore();
+        $storeName = $store->store_name;
+
+        DB::transaction(function () use ($store, $user) {
+            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+
+            $productIds = DB::table('products')->where('store_id', $store->id)->pluck('id')->toArray();
+            $orderIds   = DB::table('orders')->where('store_id', $store->id)->pluck('id')->toArray();
+            $convIds    = DB::table('conversations')->where('store_id', $store->id)->pluck('id')->toArray();
+
+            if (count($productIds)) {
+                DB::table('carts')->whereIn('product_id', $productIds)->delete();
+                DB::table('wishlists')->whereIn('product_id', $productIds)->delete();
+                DB::table('reviews')->whereIn('product_id', $productIds)->delete();
+            }
+            if (count($orderIds)) {
+                DB::table('order_items')->whereIn('order_id', $orderIds)->delete();
+                DB::table('order_claims')->whereIn('order_id', $orderIds)->delete();
+            }
+            if (count($convIds)) {
+                DB::table('messages')->whereIn('conversation_id', $convIds)->delete();
+                DB::table('conversations')->whereIn('id', $convIds)->delete();
+            }
+
+            DB::table('vouchers')->where('store_id', $store->id)->delete();
+            DB::table('warnings')->where('store_id', $store->id)->delete();
+            DB::table('store_change_requests')->where('store_id', $store->id)->delete();
+            DB::table('orders')->where('store_id', $store->id)->delete();
+            DB::table('products')->where('store_id', $store->id)->delete();
+            DB::table('stores')->where('id', $store->id)->delete();
+
+            // Kembalikan role user menjadi customer agar akun customer tetap bisa digunakan!
+            $user->update(['role' => 'customer']);
+
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        });
+
+        foreach (User::where('role', 'superadmin')->get() as $admin) {
+            AppNotification::send(
+                $admin->id,
+                'Toko Reseller Dihapus Permanen',
+                "Pemilik {$user->name} telah menghapus toko \"{$storeName}\". Akun kembali menjadi Customer.",
+                'umkm',
+                route('superadmin.stores')
+            );
+        }
+
+        return redirect()->route('home')
+            ->with('success', "Seluruh data toko \"{$storeName}\" telah dihapus permanen dan tidak lagi tampil di Pearlys. Akun Customer Anda tetap aktif dan bisa digunakan berbelanja.");
+    }
+
+    public function updateStoreDescription(Request $request)
+    {
+        $store = $this->myStore();
+        $data = $request->validate([
+            'description' => 'required|string|max:1000',
+            'logo'        => 'nullable|image|max:4096',
+        ]);
+
+        if ($request->hasFile('logo')) {
+            $data['logo'] = $request->file('logo')->store('store_logos', 'public');
+        }
+
+        $store->update($data);
+        return back()->with('success', 'Deskripsi & foto profil toko berhasil diperbarui.');
+    }
+
+    public function requestStoreChange(Request $request)
+    {
+        $store = $this->myStore();
+        $data = $request->validate([
+            'new_business_name' => 'required|string|max:150',
+            'new_store_name'    => 'required|string|max:150',
+            'new_category_name' => 'required|string|max:100',
+            'new_owner_name'    => 'required|string|max:120',
+            'new_phone'         => 'required|string|max:25',
+            'new_province'      => 'required|string|max:100',
+            'new_city'          => 'required|string|max:100',
+            'new_address'       => 'required|string|max:500',
+            'reason'            => 'required|string|max:500',
+            'supporting_doc'    => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
+        ]);
+
+        if ($request->hasFile('supporting_doc')) {
+            $data['supporting_doc'] = $request->file('supporting_doc')->store('umkm_docs', 'public');
+        }
+
+        $data['store_id'] = $store->id;
+        $data['user_id']  = Auth::id();
+        StoreChangeRequest::create($data);
+
+        foreach (User::where('role', 'superadmin')->get() as $admin) {
+            AppNotification::send(
+                $admin->id,
+                'Pengajuan Perubahan Data Toko — ' . $store->store_name,
+                "Mengajukan perubahan ke: {$data['new_store_name']} ({$data['new_business_name']}). Alasan: {$data['reason']}",
+                'umkm',
+                route('superadmin.stores')
+            );
+        }
+
+        AppNotification::send(
+            Auth::id(),
+            'Pengajuan Perubahan Informasi Toko Terkirim',
+            "Pengajuan perubahan data toko \"{$data['new_store_name']}\" sedang ditinjau Super Admin.",
+            'store_change',
+            route('reseller.settings')
+        );
+
+        return back()->with('success', 'Pengajuan perubahan informasi toko berhasil dikirim ke Super Admin untuk diverifikasi.');
+    }
+
+    public function updateOperational(Request $request)
+    {
+        $store = $this->myStore();
+        $store->update([
+            'is_open'         => $request->boolean('is_open', true),
+            'active_couriers' => $request->input('active_couriers', $store->active_couriers),
+        ]);
+        return back()->with('success', 'Pengaturan operasional & ekspedisi toko disimpan.');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required',
+            'password'         => 'required|min:6|confirmed',
+        ]);
+
+        $user = User::findOrFail(Auth::id());
+        if (!Hash::check($request->current_password, $user->password)) {
+            return back()->with('error', 'Password lama tidak sesuai.');
+        }
+        $user->update(['password' => Hash::make($request->password)]);
+        return back()->with('success', 'Password akun seller berhasil diperbarui.');
     }
 
     public function storeVoucher(Request $request)
     {
+        $store = $this->myStore();
         $data = $request->validate([
-            'code' => 'required|string|max:30|unique:vouchers,code',
-            'name' => 'required|string|max:120',
-            'discount_type' => 'required|in:percent,fixed',
+            'code'           => 'required|string|max:30|unique:vouchers,code',
+            'name'           => 'required|string|max:120',
+            'discount_type'  => 'required|in:percent,fixed',
             'discount_value' => 'required|integer|min:1',
-            'min_purchase' => 'required|integer|min:0',
-            'quota' => 'required|integer|min:1',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
+            'min_purchase'   => 'required|integer|min:0',
+            'quota'          => 'required|integer|min:1',
+            'end_date'       => 'required|date',
         ]);
-        $data['store_id'] = $this->myStore()->id;
-        $data['code'] = strtoupper($data['code']);
-        $data['scope'] = 'Khusus Toko ' . $this->myStore()->store_name;
+        $data['store_id']   = $store->id;
+        $data['code']       = strtoupper($data['code']);
+        $data['start_date'] = now()->toDateString();
+        $data['scope']      = 'Khusus Toko ' . $store->store_name;
         Voucher::create($data);
         return back()->with('success', 'Voucher toko berhasil dibuat.');
     }
@@ -241,13 +902,15 @@ class ResellerController extends Controller
     {
         $voucher = Voucher::where('store_id', $this->myStore()->id)->findOrFail($id);
         $data = $request->validate([
-            'name' => 'required|string|max:120',
-            'discount_type' => 'required|in:percent,fixed',
+            'code'           => 'required|string|max:30|unique:vouchers,code,' . $voucher->id,
+            'name'           => 'required|string|max:120',
+            'discount_type'  => 'required|in:percent,fixed',
             'discount_value' => 'required|integer|min:1',
-            'min_purchase' => 'required|integer|min:0',
-            'quota' => 'required|integer|min:1',
-            'end_date' => 'required|date',
+            'min_purchase'   => 'required|integer|min:0',
+            'quota'          => 'required|integer|min:1',
+            'end_date'       => 'required|date',
         ]);
+        $data['code'] = strtoupper($data['code']);
         $voucher->update($data);
         return back()->with('success', 'Voucher toko diperbarui.');
     }
@@ -256,44 +919,5 @@ class ResellerController extends Controller
     {
         Voucher::where('store_id', $this->myStore()->id)->findOrFail($id)->delete();
         return back()->with('success', 'Voucher toko dihapus.');
-    }
-
-        public function updateStore(Request $request)
-    {
-        $store = $this->myStore();
-        $data = $request->validate([
-            'store_name' => 'required|string|max:150',
-            'owner_name' => 'required|string|max:120',
-            'phone' => 'required|string|max:20',
-            'description' => 'nullable|string',
-            'address' => 'required|string',
-            'logo' => 'nullable|image|max:4096',
-        ]);
-
-        User::where('id', Auth::id())->update(['name' => $data['owner_name']]);
-        unset($data['owner_name']);
-
-        if ($request->hasFile('logo')) {
-            $data['logo'] = $request->file('logo')->store('store_logos', 'public');
-        }
-        $store->update($data);
-        return back()->with('success', 'Informasi toko berhasil diperbarui.');
-    }
-
-    public function updatePassword(Request $request)
-    {
-        $request->validate([
-            'current_password' => 'required',
-            'password' => 'required|min:6|confirmed',
-        ]);
-
-        $user = User::findOrFail(Auth::id());
-
-        if (!Hash::check($request->current_password, $user->password)) {
-            return back()->with('error', 'Password lama tidak sesuai.');
-        }
-
-        $user->update(['password' => Hash::make($request->password)]);
-        return back()->with('success', 'Password akun reseller berhasil diperbarui.');
     }
 }

@@ -69,38 +69,65 @@ Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(functi
     Route::post('/notifikasi/baca-semua', [CustomerController::class, 'readAllNotifications'])->name('notif.read');
 });
 
-// ==================== RESELLER ====================
+// ==================== RESELLER (SELLER UMKM CENTER) ====================
 Route::middleware(['auth', 'role:reseller'])->prefix('reseller')->name('reseller.')->group(function () {
     Route::get('/dashboard', [ResellerController::class, 'dashboard'])->name('dashboard');
+
+    // Hapus Notifikasi (satuan & hapus semua — untuk orderan maupun bel atas)
+    Route::delete('/notifikasi/{id}', [ResellerController::class, 'deleteNotification'])->name('notif.delete');
+    Route::delete('/notifikasi-grup/{group}', [ResellerController::class, 'clearNotifications'])->name('notif.clear');
+
+    // Toko Saya (Etalase)
+    Route::get('/toko-saya', [ResellerController::class, 'myStorePage'])->name('store');
 
     // Kelola Produk
     Route::get('/produk', [ResellerController::class, 'products'])->name('products');
     Route::post('/produk', [ResellerController::class, 'storeProduct'])->name('products.store');
     Route::put('/produk/{id}', [ResellerController::class, 'updateProduct'])->name('products.update');
+    Route::post('/produk/{id}/toggle', [ResellerController::class, 'toggleProduct'])->name('products.toggle');
     Route::delete('/produk/{id}', [ResellerController::class, 'deleteProduct'])->name('products.delete');
 
-    // Kelola Pesanan, Transaksi, Laporan Penjualan
-    Route::get('/pesanan-transaksi', [ResellerController::class, 'ordersTransactions'])->name('orders');
-    Route::post('/pesanan/{id}/cetak-resi', [ResellerController::class, 'printReceipt'])->name('orders.receipt');
-    Route::get('/pesanan/{id}/label', [ResellerController::class, 'shippingLabel'])->name('orders.label');
+    // Kelola Pesanan & Pengiriman
+    Route::get('/pesanan', [ResellerController::class, 'orders'])->name('orders');
+    Route::redirect('/pesanan-transaksi', '/reseller/pesanan');
+    Route::post('/pesanan/{id}/proses', [ResellerController::class, 'acceptOrder'])->name('orders.accept');
+    Route::post('/pesanan/{id}/siap-kirim', [ResellerController::class, 'markReadyToShip'])->name('orders.ready');
     Route::post('/pesanan/{id}/kirim', [ResellerController::class, 'shipOrder'])->name('orders.ship');
-    Route::get('/laporan/export', [ResellerController::class, 'exportSalesCsv'])->name('reports.export');
+    Route::post('/pesanan/{id}/selesai', [ResellerController::class, 'markCompleted'])->name('orders.complete');
+    Route::get('/pesanan/{id}/label', [ResellerController::class, 'shippingLabel'])->name('orders.label');
 
-    // Peringatan & Klarifikasi
+    // Transaksi Toko Bulanan + Export Excel Resmi
+    Route::get('/transaksi', [ResellerController::class, 'transactions'])->name('transactions');
+    Route::get('/transaksi/export-excel', [ResellerController::class, 'exportTransactionsExcel'])->name('transactions.excel');
+
+    // Laporan Penjualan + Export PDF & Excel Resmi
+    Route::get('/laporan', [ResellerController::class, 'reports'])->name('reports');
+    Route::get('/laporan/export-excel', [ResellerController::class, 'exportSalesExcel'])->name('reports.excel');
+    Route::get('/laporan/cetak-pdf', [ResellerController::class, 'exportSalesPdf'])->name('reports.pdf');
+
+    // Peringatan Admin
     Route::get('/peringatan', [ResellerController::class, 'warnings'])->name('warnings');
     Route::post('/peringatan/{id}/klarifikasi', [ResellerController::class, 'submitClarification'])->name('warnings.clarify');
 
-    // Voucher Toko, Pengaturan Toko & Ganti Password
-    Route::get('/voucher-pengaturan', [ResellerController::class, 'vouchersSettings'])->name('settings');
+    // Pengaturan Toko, Pengajuan Ubah Info Toko, Operasional & Voucher Toko
+    Route::get('/pengaturan', [ResellerController::class, 'settings'])->name('settings');
+    Route::post('/pengaturan-deskripsi', [ResellerController::class, 'updateStoreDescription'])->name('store.description');
+    Route::post('/pengaturan-operasional', [ResellerController::class, 'updateOperational'])->name('store.operational');
+    Route::post('/ajukan-perubahan-toko', [ResellerController::class, 'requestStoreChange'])->name('store.change_request');
+    Route::post('/ganti-password', [ResellerController::class, 'updatePassword'])->name('password.update');
+    
     Route::post('/voucher', [ResellerController::class, 'storeVoucher'])->name('vouchers.store');
     Route::put('/voucher/{id}', [ResellerController::class, 'updateVoucher'])->name('vouchers.update');
     Route::delete('/voucher/{id}', [ResellerController::class, 'deleteVoucher'])->name('vouchers.delete');
-    Route::post('/pengaturan-toko', [ResellerController::class, 'updateStore'])->name('store.update');
-    Route::post('/ganti-password', [ResellerController::class, 'updatePassword'])->name('password.update');
-});
 
-// Pastikan di atas file routes/web.php sudah ada:
-// use App\Http\Controllers\{AuthController, CustomerController, ResellerController, SuperAdminController, SuperAdminAuthController, ChatController};
+        Route::post('/backup/download', [ResellerController::class, 'downloadStoreBackup'])->name('backup.download');
+    Route::post('/backup/restore', [ResellerController::class, 'restoreStoreBackup'])->name('backup.restore');
+    Route::delete('/hapus-akun-reseller', [ResellerController::class, 'deleteResellerAccount'])->name('account.delete');
+    
+    // Respon Komentar / Ulasan Produk
+    Route::get('/respon-komentar', [ResellerController::class, 'reviews'])->name('reviews');
+    Route::post('/respon-komentar/{id}/balas', [ResellerController::class, 'replyReview'])->name('reviews.reply');
+});
 
 // ==================== LOGIN TERPISAH SUPER ADMIN ====================
 Route::get('/superadmin/login', [SuperAdminAuthController::class, 'showLogin'])->name('superadmin.login');

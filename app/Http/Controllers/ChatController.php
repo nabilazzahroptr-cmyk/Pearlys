@@ -27,8 +27,7 @@ class ChatController extends Controller
         }
 
         $activeId = $request->integer('c') ?: ($conversations->first()->id ?? null);
-        $layout = $isResellerMode ? 'layouts.dashboard' : 'layouts.customer';
-
+        $layout = $isResellerMode ? 'layouts.reseller' : 'layouts.customer';
         return view('chat.index', compact('conversations', 'activeId', 'isResellerMode', 'layout'));
     }
 

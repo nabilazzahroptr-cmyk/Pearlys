@@ -16,6 +16,7 @@
         .btn-maroon:hover { background-color: #520914; }
         .btn-gold { background-color: #C9A24B; color: #3A050C; }
         .btn-gold:hover { background-color: #b8913d; }
+        [x-cloak] { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -28,7 +29,7 @@
             PEARLYS
         </a>
 
-        {{-- Menu Tengah --}}
+        {{-- Menu Tengah (Tanpa Daftar Reseller — sudah dipindahkan ke menu Profil) --}}
         <nav class="hidden md:flex items-center gap-7 text-xs font-medium text-stone-600">
             <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'text-[#6D0F1B] font-bold' : 'hover:text-[#6D0F1B]' }}">Beranda</a>
             <a href="{{ route('home') }}#katalog" class="hover:text-[#6D0F1B]">Produk</a>
@@ -37,7 +38,6 @@
             @auth
                 <a href="{{ route('customer.orders') }}" class="{{ request()->routeIs('customer.orders') ? 'text-[#6D0F1B] font-bold' : 'hover:text-[#6D0F1B]' }}">Pesanan Saya</a>
             @endauth
-            <a href="{{ route('reseller.register') }}" class="hover:text-[#6D0F1B]">Daftar Reseller</a>
         </nav>
 
         {{-- Aksi Kanan --}}
@@ -46,47 +46,96 @@
                 @php
                     $cartCount = \App\Models\Cart::where('user_id', auth()->id())->sum('quantity');
                     $unreadNotif = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
+                    $userStore = \App\Models\Store::where('user_id', auth()->id())->first();
+                    $isActiveReseller = auth()->user()->role === 'reseller' || ($userStore && $userStore->status === 'approved');
                 @endphp
 
-                <a href="{{ route('chat.index') }}" class="w-9 h-9 rounded-full border border-[#EAE0D5] flex items-center justify-center text-[#6D0F1B] hover:bg-[#FAF6F1]" title="Chat Penjual">
+                <a href="{{ route('chat.index') }}" class="w-9 h-9 rounded-full border border-[#EAE0D5] flex items-center justify-center text-[#6D0F1B] hover:bg-[#FAF6F1] transition" title="Chat Penjual">
                     <i class="fa-regular fa-comment-dots"></i>
                 </a>
 
-                <a href="{{ route('customer.cart') }}" class="relative w-9 h-9 rounded-full bg-[#6D0F1B] text-white flex items-center justify-center hover:bg-[#520914] shadow-sm" title="Keranjang">
+                <a href="{{ route('customer.cart') }}" class="relative w-9 h-9 rounded-full bg-[#6D0F1B] text-white flex items-center justify-center hover:bg-[#520914] shadow-sm transition" title="Keranjang">
                     <i class="fa-solid fa-bag-shopping text-xs"></i>
                     @if($cartCount > 0)
                         <span class="absolute -top-1 -right-1 bg-[#C9A24B] text-[#3A050C] font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center">{{ $cartCount }}</span>
                     @endif
                 </a>
 
+                {{-- Menu Klik Profil --}}
                 <div x-data="{ open: false }" class="relative">
-                    <button @click="open = !open" class="relative w-9 h-9 rounded-full border border-[#EAE0D5] bg-[#FAF6F1] flex items-center justify-center text-[#6D0F1B]">
+                    <button type="button" @click="open = !open"
+                            class="relative w-9 h-9 rounded-full border border-[#EAE0D5] bg-[#FAF6F1] hover:border-[#6D0F1B] flex items-center justify-center text-[#6D0F1B] transition"
+                            title="Menu Profil">
                         <i class="fa-regular fa-user"></i>
                         @if($unreadNotif > 0)
                             <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-600 rounded-full border border-white"></span>
                         @endif
                     </button>
-                    <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#EFE5DC] py-2 z-50 text-xs">
-                        <div class="px-4 py-2 border-b border-[#F4EAE1]">
+
+                    <div x-show="open" x-cloak x-transition @click.away="open = false"
+                         class="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#EFE5DC] py-2 z-50 text-xs">
+                        <div class="px-4 py-2.5 border-b border-[#F4EAE1]">
                             <div class="font-bold text-[#6D0F1B] truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-[10px] text-stone-400 uppercase">{{ auth()->user()->role }}</div>
+                            <div class="text-[10px] text-stone-400 uppercase mt-0.5">{{ auth()->user()->role }}</div>
                         </div>
+
+                        {{-- Menu Khusus Role / Reseller --}}
                         @if(auth()->user()->role === 'superadmin')
-                            <a href="{{ route('superadmin.dashboard') }}" class="block px-4 py-2 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold"><i class="fa-solid fa-gauge mr-2"></i>Dashboard SuperAdmin</a>
-                        @elseif(auth()->user()->role === 'reseller')
-                            <a href="{{ route('reseller.dashboard') }}" class="block px-4 py-2 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold"><i class="fa-solid fa-store mr-2"></i>Dashboard Reseller</a>
+                            <a href="{{ route('superadmin.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
+                                <i class="fa-solid fa-gauge w-4 text-center"></i>
+                                <span>Dashboard SuperAdmin</span>
+                            </a>
+                        @elseif($isActiveReseller)
+                            <a href="{{ route('reseller.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
+                                <i class="fa-solid fa-store w-4 text-center"></i>
+                                <span>Dashboard Reseller</span>
+                            </a>
+                        @else
+                            <a href="{{ route('reseller.register') }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-store w-4 text-center"></i>
+                                    <span>Daftar Reseller</span>
+                                </span>
+                                @if($userStore && $userStore->status === 'pending')
+                                    <span class="px-2 py-0.5 rounded-full bg-[#F5EDD6] text-[#8A6213] text-[10px] font-bold">Pending</span>
+                                @elseif($userStore && in_array($userStore->status, ['revision', 'rejected']))
+                                    <span class="px-2 py-0.5 rounded-full bg-[#F9DDE1] text-[#9B1C31] text-[10px] font-bold">Revisi</span>
+                                @endif
+                            </a>
                         @endif
-                        <a href="{{ route('customer.orders') }}" class="block px-4 py-2 hover:bg-[#FAF6F1]"><i class="fa-solid fa-box mr-2"></i>Pesanan Saya</a>
-                        <a href="{{ route('customer.addresses') }}" class="block px-4 py-2 hover:bg-[#FAF6F1]"><i class="fa-solid fa-location-dot mr-2"></i>Alamat Pengiriman</a>
-                        <a href="{{ route('customer.vouchers.info') }}" class="block px-4 py-2 hover:bg-[#FAF6F1]"><i class="fa-solid fa-ticket mr-2"></i>Voucher & Blog</a>
-                        <a href="{{ route('customer.help') }}" class="block px-4 py-2 hover:bg-[#FAF6F1] flex justify-between">
-                            <span><i class="fa-solid fa-bell mr-2"></i>Bantuan & Notifikasi</span>
-                            @if($unreadNotif > 0)<span class="bg-[#6D0F1B] text-white px-1.5 rounded-full text-[10px]">{{ $unreadNotif }}</span>@endif
-                        </a>
+
                         <hr class="my-1 border-[#F4EAE1]">
+
+                        <a href="{{ route('customer.orders') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
+                            <i class="fa-solid fa-box w-4 text-center text-stone-500"></i>
+                            <span>Pesanan Saya</span>
+                        </a>
+                        <a href="{{ route('customer.addresses') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
+                            <i class="fa-solid fa-location-dot w-4 text-center text-stone-500"></i>
+                            <span>Alamat Pengiriman</span>
+                        </a>
+                        <a href="{{ route('customer.vouchers.info') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
+                            <i class="fa-solid fa-ticket w-4 text-center text-stone-500"></i>
+                            <span>Voucher & Blog</span>
+                        </a>
+                        <a href="{{ route('customer.help') }}" class="flex items-center justify-between px-4 py-2 hover:bg-[#FAF6F1]">
+                            <span class="flex items-center gap-2">
+                                <i class="fa-solid fa-bell w-4 text-center text-stone-500"></i>
+                                <span>Bantuan & Notifikasi</span>
+                            </span>
+                            @if($unreadNotif > 0)
+                                <span class="bg-[#6D0F1B] text-white px-1.5 py-0.5 rounded-full text-[10px] font-bold">{{ $unreadNotif }}</span>
+                            @endif
+                        </a>
+
+                        <hr class="my-1 border-[#F4EAE1]">
+
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button class="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50"><i class="fa-solid fa-right-from-bracket mr-2"></i>Keluar</button>
+                            <button class="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 font-semibold">
+                                <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
+                                <span>Keluar</span>
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -96,8 +145,34 @@
                     <span class="text-stone-300">/</span>
                     <a href="{{ route('register') }}" class="hover:text-[#6D0F1B]">Register</a>
                 </div>
-                <a href="{{ route('login') }}" class="w-9 h-9 rounded-full bg-[#6D0F1B] text-white flex items-center justify-center hover:bg-[#520914]"><i class="fa-solid fa-bag-shopping text-xs"></i></a>
-                <a href="{{ route('login') }}" class="w-9 h-9 rounded-full border border-[#EAE0D5] flex items-center justify-center text-[#6D0F1B]"><i class="fa-regular fa-user text-xs"></i></a>
+                <a href="{{ route('login') }}" class="w-9 h-9 rounded-full bg-[#6D0F1B] text-white flex items-center justify-center hover:bg-[#520914] transition" title="Keranjang">
+                    <i class="fa-solid fa-bag-shopping text-xs"></i>
+                </a>
+
+                {{-- Menu Klik Profil untuk Pengunjung (Guest) --}}
+                <div x-data="{ open: false }" class="relative">
+                    <button type="button" @click="open = !open"
+                            class="w-9 h-9 rounded-full border border-[#EAE0D5] hover:border-[#6D0F1B] flex items-center justify-center text-[#6D0F1B] transition"
+                            title="Menu Akun">
+                        <i class="fa-regular fa-user text-xs"></i>
+                    </button>
+                    <div x-show="open" x-cloak x-transition @click.away="open = false"
+                         class="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-[#EFE5DC] py-2 z-50 text-xs">
+                        <a href="{{ route('login') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1] font-semibold">
+                            <i class="fa-solid fa-right-to-bracket w-4 text-center text-[#6D0F1B]"></i>
+                            <span>Masuk Akun</span>
+                        </a>
+                        <a href="{{ route('register') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
+                            <i class="fa-solid fa-user-plus w-4 text-center text-stone-500"></i>
+                            <span>Daftar Akun</span>
+                        </a>
+                        <hr class="my-1 border-[#F4EAE1]">
+                        <a href="{{ route('reseller.register') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
+                            <i class="fa-solid fa-store w-4 text-center"></i>
+                            <span>Daftar Reseller</span>
+                        </a>
+                    </div>
+                </div>
             @endauth
         </div>
     </div>
@@ -106,7 +181,7 @@
     <div class="bg-[#4B0811] text-[#F6E8D5] text-[11px] py-2 overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 flex flex-wrap justify-center md:justify-between items-center gap-4 tracking-wide">
             <span><i class="fa-solid fa-gem text-[#C9A24B] mr-1.5"></i>Necklace • Kalung Mutiara 18K — Diskon 15%</span>
-            <span class="hidden sm:inline"><i class="fa-solid fa-sparkles text-[#C9A24B] mr-1.5"></i>Bracelet • Gelang Rantai Mutiara Air Tawar</span>
+            <span class="hidden sm:inline"><i class="fa-solid fa-wand-magic-sparkles text-[#C9A24B] mr-1.5"></i>Bracelet • Gelang Rantai Mutiara Air Tawar</span>
             <span class="hidden md:inline"><i class="fa-solid fa-star text-[#C9A24B] mr-1.5"></i>Earrings • Anting Pita & Baroque Drops Baru</span>
             <span class="hidden lg:inline"><i class="fa-solid fa-ring text-[#C9A24B] mr-1.5"></i>Rings • Cincin Crimson Garnet Best Seller</span>
         </div>
@@ -150,7 +225,11 @@
                 <li><a href="{{ route('home') }}#katalog" class="hover:text-white">Produk</a></li>
                 <li><a href="{{ route('customer.vouchers.info') }}#blog" class="hover:text-white">Blog</a></li>
                 <li><a href="{{ route('customer.orders') }}" class="hover:text-white">Pesanan Saya</a></li>
-                <li><a href="{{ route('reseller.register') }}" class="hover:text-white">Daftar Reseller UMKM</a></li>
+                @if(auth()->check() && auth()->user()->role === 'reseller')
+                    <li><a href="{{ route('reseller.dashboard') }}" class="hover:text-white">Dashboard Reseller</a></li>
+                @else
+                    <li><a href="{{ route('reseller.register') }}" class="hover:text-white">Daftar Reseller UMKM</a></li>
+                @endif
             </ul>
         </div>
         <div>
