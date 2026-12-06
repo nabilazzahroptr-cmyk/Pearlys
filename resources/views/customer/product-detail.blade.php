@@ -11,8 +11,6 @@
 |--------------------------------------------------------------------------
 | 1. PEMETAAN LABEL KATEGORI (KHUSUS FRONTEND)
 |--------------------------------------------------------------------------
-| Mengubah nama kategori database menjadi Necklace / Bracelet / Earrings / Rings
-| agar serasi dengan breadcrumb & halaman Katalog Produk.
 */
 $categoryLabel = function ($name) {
 $lower = strtolower($name ?? '');
@@ -25,21 +23,10 @@ return $name;
 
 /*
 |--------------------------------------------------------------------------
-| 2. DAFTAR FOTO GALERI (FOTO UTAMA + 3 THUMBNAIL PENDAMPING)
+| 2. FOTO ASLI PRODUK DARI UPLOAD RESELLER (TANPA FOTO PALSU UNSPLASH)
 |--------------------------------------------------------------------------
-| Foto pertama memakai foto asli produk dari database (jika ada),
-| diikuti foto cadangan agar 4 kotak thumbnail tetap tampil rapi seperti desain.
 */
-$mainPhoto = $product->image
-? asset('storage/' . $product->image)
-: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80';
-
-$galleryPhotos = [
-$mainPhoto,
-'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80',
-'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=800&q=80',
-'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=800&q=80',
-];
+$mainPhoto = $product->image ? asset('storage/' . $product->image) : null;
 
 /*
 |--------------------------------------------------------------------------
@@ -50,24 +37,23 @@ $sizeOptions = ['38 cm', '42 cm', '45 cm'];
 
 /*
 |--------------------------------------------------------------------------
-| 4. DATA TAMBAHAN UNTUK BANNER TOKO & REKOMENDASI SERUPA
+| 4. DATA TOKO & PRODUK REKOMENDASI REAL (HANYA YANG SUDAH DIPOSTING SELLER)
 |--------------------------------------------------------------------------
-| Mengambil jumlah produk toko & 4 produk serupa langsung dari model Product
-| tanpa perlu mengubah Controller teman backend-mu.
+| Menghitung jumlah produk & mengambil rekomendasi serupa hanya dari produk
+| yang benar-benar sudah memiliki foto hasil upload Seller (image tidak kosong).
 */
-$storeProductsCount = \App\Models\Product::where('store_id', $product->store_id)->count();
+$storeProductsCount = \App\Models\Product::where('store_id', $product->store_id)
+->whereNotNull('image')
+->where('image', '!=', '')
+->count();
 
-$relatedProducts = \App\Models\Product::where('id', '!=', $product->id)
+$relatedProducts = \App\Models\Product::with('store')
+->where('id', '!=', $product->id)
+->whereNotNull('image')
+->where('image', '!=', '')
 ->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$product->category_id])
 ->take(4)
 ->get();
-
-$relFallbacks = [
-'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80',
-'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80',
-'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=600&q=80',
-'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=600&q=80',
-];
 @endphp
 
 {{-- =========================================================================
@@ -77,14 +63,12 @@ $relFallbacks = [
 
     {{-- 1. TOMBOL KEMBALI & BREADCRUMB --}}
     <div class="space-y-2.5 mb-6">
-        <!-- Tombol pill Kembali (warna blush lembut seperti desain) -->
         <a href="{{ route('products.index') }}"
             class="inline-flex items-center gap-2 bg-[#EFE0D8] hover:bg-[#E5CFC3] text-[#680B16] text-xs font-semibold px-4 py-1.5 rounded-full transition">
             <i class="fa-solid fa-arrow-left text-[11px]"></i>
             <span>Kembali</span>
         </a>
 
-        <!-- Jejak navigasi: Beranda / Kategori / Nama Produk -->
         <nav class="text-[11px] text-[#8E7D78] flex flex-wrap items-center gap-1.5">
             <a href="{{ route('home') }}" class="hover:text-[#680B16] transition">Beranda</a>
             <span>/</span>
@@ -98,43 +82,31 @@ $relFallbacks = [
 
 
     {{-- =====================================================================
-         2. AREA UTAMA DETAIL PRODUK (2 KOLOM: KIRI GALERI, KANAN INFO PRODUK)
-         x-data (Alpine.js) mengelola:
-         - activeImg    : foto utama yang sedang tampil (berubah saat thumbnail diklik)
-         - selectedSize : ukuran diameter yang sedang dipilih
-         - qty          : jumlah pembelian (tombol minus & plus)
+         2. AREA UTAMA DETAIL PRODUK (2 KOLOM: KIRI FOTO RESELLER, KANAN INFO)
     ===================================================================== --}}
     <section
         x-data="{
-            activeImg: @js($galleryPhotos[0]),
             selectedSize: @js($sizeOptions[0]),
             qty: 1,
             maxStock: {{ max((int) $product->stock, 1) }}
         }"
         class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
-        <!-- SISI KIRI (6 KOLOM): FOTO UTAMA + 4 KOTAK THUMBNAIL -->
-        <div class="lg:col-span-6 space-y-3.5">
-            <!-- Foto Utama Besar -->
-            <div class="aspect-[4/4.5] rounded-[20px] overflow-hidden bg-[#EFE2DA] border border-[#EAE0D6] shadow-sm">
-                <img :src="activeImg"
+        <!-- SISI KIRI (6 KOLOM): FOTO ASLI UPLOAD SELLER (TANPA KOTAK THUMBNAIL KOSONG/PALSU) -->
+        <div class="lg:col-span-6">
+            <!-- Foto Utama Besar (100% murni dari $product->image hasil upload Seller) -->
+            <div class="aspect-[4/4.5] rounded-[20px] overflow-hidden bg-[#EFE2DA] border border-[#EAE0D6] shadow-sm flex items-center justify-center">
+                @if($mainPhoto)
+                <img src="{{ $mainPhoto }}"
                     alt="{{ $product->name }}"
-                    class="w-full h-full object-cover transition duration-300">
-            </div>
-
-            <!-- 4 Kotak Thumbnail di Bawah Foto Utama -->
-            <div class="grid grid-cols-4 gap-3">
-                @foreach($galleryPhotos as $thumb)
-                <!-- Saat diklik, activeImg berubah ke foto thumbnail ini -->
-                <button type="button"
-                    @click="activeImg = @js($thumb)"
-                    :class="activeImg === @js($thumb)
-                                ? 'border-2 border-[#680B16] ring-1 ring-[#680B16]/20'
-                                : 'border border-[#E8D8CE] opacity-80 hover:opacity-100'"
-                    class="aspect-square rounded-xl overflow-hidden bg-[#EFE2DA] transition cursor-pointer">
-                    <img src="{{ $thumb }}" alt="Preview {{ $product->name }}" class="w-full h-full object-cover">
-                </button>
-                @endforeach
+                    class="w-full h-full object-cover">
+                @else
+                <!-- Informasi jika URL produk dummy dibuka langsung sebelum seller upload foto -->
+                <div class="text-center text-[#8E7D78] p-6">
+                    <i class="fa-regular fa-gem text-5xl text-[#C8A14B] mb-3"></i>
+                    <p class="text-xs font-medium">Produk ini belum memiliki foto dari penjual</p>
+                </div>
+                @endif
             </div>
         </div>
 
@@ -142,16 +114,27 @@ $relFallbacks = [
         <!-- SISI KANAN (6 KOLOM): INFO PRODUK, SPESIFIKASI, VARIAN, JUMLAH, & TOMBOL -->
         <div class="lg:col-span-6 flex flex-col lg:min-h-[620px]">
 
-            <!-- Baris Badge "New Arrival" (kiri) & Rating Bintang (kanan) -->
+            <!-- Baris Badge Status Real (berdasarkan stok & jumlah pesanan) & Rating Bintang -->
             <div class="flex items-center justify-between gap-2">
-                <span class="inline-block bg-[#C8A14B] text-[#2A1517] text-[10px] font-bold px-3 py-1 rounded-full">
-                    New Arrival
-                </span>
-                <div class="text-xs font-semibold text-[#3A2628] flex items-center gap-1">
-                    <span class="text-[#680B16]">★</span>
-                    <span>{{ $product->avgRating() }}</span>
-                    <span class="text-[#8E7D78] font-normal">({{ $product->reviews->count() }} Ulasan)</span>
-                </div>
+                @if($product->stock < 1)
+                    <span class="inline-block bg-stone-700 text-white text-[10px] font-bold px-3 py-1 rounded-full">
+                    Stok Habis
+                    </span>
+                    @elseif(($product->sold_count ?? 0) >= 5)
+                    <span class="inline-block bg-[#680B16] text-white text-[10px] font-bold px-3 py-1 rounded-full">
+                        Best Seller
+                    </span>
+                    @else
+                    <span class="inline-block bg-[#C8A14B] text-[#2A1517] text-[10px] font-bold px-3 py-1 rounded-full">
+                        Produk UMKM
+                    </span>
+                    @endif
+
+                    <div class="text-xs font-semibold text-[#3A2628] flex items-center gap-1.5">
+                        <span class="text-[#680B16]">★</span>
+                        <span>{{ $product->avgRating() }}</span>
+                        <span class="text-[#8E7D78] font-normal">({{ $product->reviews->count() }} Ulasan • {{ $product->sold_count ?? 0 }} Terjual)</span>
+                    </div>
             </div>
 
             <!-- Nama Produk -->
@@ -164,12 +147,12 @@ $relFallbacks = [
                 Rp {{ number_format($product->price, 0, ',', '.') }}
             </div>
 
-            <!-- Deskripsi Singkat Produk -->
+            <!-- Deskripsi Produk -->
             <p class="text-xs sm:text-sm text-[#5C4E4A] mt-3.5 leading-relaxed">
                 {{ $product->description }}
             </p>
 
-            <!-- Kotak Spesifikasi Warna Blush Lembut (#F1E3DB) sesuai desain -->
+            <!-- Kotak Spesifikasi Warna Blush Lembut (#F1E3DB) -->
             <div class="mt-5 bg-[#F1E3DB] rounded-2xl p-4 sm:p-5 grid grid-cols-2 gap-4 text-xs">
                 <div>
                     <span class="block text-[11px] text-[#8E7D78]">Material</span>
@@ -195,7 +178,7 @@ $relFallbacks = [
                 </div>
             </div>
 
-            <!-- Pilihan Diameter / Ukuran (Interaktif pakai Alpine.js) -->
+            <!-- Pilihan Diameter / Ukuran -->
             <div class="mt-5">
                 <div class="text-xs font-bold text-[#231012]">
                     Pilih Diameter: <span class="text-[#680B16]" x-text="selectedSize"></span>
@@ -214,22 +197,17 @@ $relFallbacks = [
                 </div>
             </div>
 
-            <!-- Baris Jumlah Pembelian (Tombol - 1 +) & Status Stok Hijau di Kanan -->
+            <!-- Baris Jumlah (- 1 +) & Status Stok -->
             <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
                     <span class="text-xs font-bold text-[#231012]">Jumlah</span>
-
-                    <!-- Stepper Jumlah Kapsul Putih -->
-                    <div class="inline-flex items-center bg-white border border-[#E5DBD1] rounded-full px-2 py-1 shadow-xs">
-                        <!-- Tombol Kurangi (-) minimal 1 -->
+                    <div class="inline-flex items-center bg-white border border-[#E5DBD1] rounded-full px-2 py-1 shadow-sm">
                         <button type="button"
                             @click="if (qty > 1) qty--"
                             class="w-6 h-6 rounded-full hover:bg-[#FAF6F1] text-[#231012] font-bold text-sm flex items-center justify-center cursor-pointer">
                             −
                         </button>
-                        <!-- Menampilkan angka jumlah saat ini -->
                         <span x-text="qty" class="w-8 text-center text-xs font-bold text-[#231012]"></span>
-                        <!-- Tombol Tambah (+) maksimal sesuai stok -->
                         <button type="button"
                             @click="if (qty < maxStock) qty++"
                             class="w-6 h-6 rounded-full hover:bg-[#FAF6F1] text-[#231012] font-bold text-sm flex items-center justify-center cursor-pointer">
@@ -238,7 +216,6 @@ $relFallbacks = [
                     </div>
                 </div>
 
-                <!-- Indikator Ketersediaan Stok -->
                 @if($product->stock > 0)
                 <div class="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
                     <i class="fa-regular fa-circle-check"></i>
@@ -255,14 +232,11 @@ $relFallbacks = [
             <!-- Area Tombol Aksi Bawah (Keranjang & Beli Sekarang) -->
             <div class="mt-auto pt-8 space-y-3">
                 @auth
-                <!-- Form terhubung ke backend customer.cart.add dengan input quantity dinamis dari Alpine.js -->
                 <form action="{{ route('customer.cart.add', $product->id) }}" method="POST"
                     class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     @csrf
-                    <!-- Nilai jumlah otomatis mengikuti tombol (- 1 +) di atas -->
                     <input type="hidden" name="quantity" :value="qty">
 
-                    <!-- Tombol Kiri: Outline Putih "Keranjang" -->
                     <button type="submit"
                         @disabled($product->stock < 1)
                             class="w-full bg-white hover:bg-[#FDF5F6] disabled:opacity-50 border border-[#680B16] text-[#680B16] py-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
@@ -270,7 +244,6 @@ $relFallbacks = [
                             <span>Keranjang</span>
                     </button>
 
-                    <!-- Tombol Kanan: Solid Marun "Beli Sekarang" -->
                     <button type="submit"
                         @disabled($product->stock < 1)
                             class="w-full bg-[#680B16] hover:bg-[#4F0811] disabled:bg-stone-300 text-white py-3 rounded-full text-xs font-bold shadow-md transition cursor-pointer">
@@ -278,7 +251,6 @@ $relFallbacks = [
                     </button>
                 </form>
 
-                <!-- Link opsional Chat Penjual (menjaga fitur chat backend temanmu tetap bisa dipakai) -->
                 <div class="text-center">
                     <a href="{{ route('chat.start', ['storeId' => $product->store_id, 'product_id' => $product->id]) }}"
                         class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7A1320] hover:underline">
@@ -287,7 +259,6 @@ $relFallbacks = [
                     </a>
                 </div>
                 @else
-                <!-- Jika belum login, kedua tombol mengarahkan user ke halaman Login -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <a href="{{ route('login') }}"
                         class="w-full bg-white hover:bg-[#FDF5F6] border border-[#680B16] text-[#680B16] py-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-2">
@@ -306,7 +277,7 @@ $relFallbacks = [
 
 
     {{-- =====================================================================
-         3. ULASAN PEMBELI (2 KOLOM KARTU PUTIH SESUAI DESAIN)
+         3. ULASAN PEMBELI (2 KOLOM KARTU PUTIH)
     ===================================================================== --}}
     <section class="mt-14">
         <div class="mb-5">
@@ -322,23 +293,19 @@ $relFallbacks = [
             @forelse($product->reviews as $rev)
             <div class="bg-white rounded-2xl border border-[#EFE5DC] p-5 sm:p-6 shadow-sm flex flex-col justify-between">
                 <div>
-                    <!-- Baris Nama Pembeli (kiri) & Tanggal Ulasan (kanan) -->
                     <div class="flex items-center justify-between gap-2">
                         <strong class="text-sm font-bold text-[#231012]">{{ $rev->user->name }}</strong>
                         <span class="text-[11px] text-[#8E7D78]">{{ $rev->created_at->format('d M Y') }}</span>
                     </div>
 
-                    <!-- Bintang Rating Warna Marun -->
                     <div class="text-[#7A1320] text-xs tracking-wider mt-1.5">
                         {{ str_repeat('★', $rev->rating) }}
                     </div>
 
-                    <!-- Isi Komentar Pembeli -->
                     <p class="text-xs sm:text-sm text-[#4A3B38] leading-relaxed mt-2.5">
                         {{ $rev->comment }}
                     </p>
 
-                    <!-- Media Foto/Video Ulasan (jika pembeli mengunggahnya) -->
                     @if($rev->media_path)
                     <div class="mt-3">
                         @if($rev->media_type === 'video')
@@ -354,7 +321,6 @@ $relFallbacks = [
                     @endif
                 </div>
 
-                <!-- Balasan Penjual (jika penjual sudah membalas ulasan ini) -->
                 @if($rev->seller_reply)
                 <div class="mt-4 bg-[#FAF6F1] border-l-4 border-[#680B16] rounded-xl p-3.5 text-xs">
                     <strong class="text-[#680B16]">Balasan {{ $product->store->store_name }}:</strong>
@@ -374,21 +340,16 @@ $relFallbacks = [
 
 
 {{-- =========================================================================
-     4. BANNER TOKO PENJUAL FULL-WIDTH MAROON (SESUAI DESAIN "ATELIER NUSA")
-     Berada di luar max-w-7xl agar warna marun memanjang penuh ujung ke ujung layar
+     4. BANNER TOKO PENJUAL FULL-WIDTH MAROON
 ========================================================================= --}}
 <section class="w-full bg-[#680B16] text-white py-9">
     <div class="max-w-7xl mx-auto px-4 md:px-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
-
-        <!-- Kiri: Avatar Bulat Garis Emas + Nama Toko + Badge + Statistik -->
         <div class="flex flex-col sm:flex-row sm:items-center gap-5">
-            <!-- Avatar Bulat dengan Garis Emas (#C8A14B) -->
             <div class="w-20 h-20 rounded-full border-2 border-[#C8A14B] bg-[#520811] flex items-center justify-center text-2xl font-extrabold text-[#DFBC72] shrink-0">
                 {{ strtoupper(substr($product->store->store_name, 0, 1)) }}
             </div>
 
             <div>
-                <!-- Nama Toko + Badge Emas "UMKM Terverifikasi" -->
                 <div class="flex flex-wrap items-center gap-3">
                     <h2 class="text-xl sm:text-2xl font-extrabold text-white">
                         {{ $product->store->store_name }}
@@ -399,12 +360,10 @@ $relFallbacks = [
                     </span>
                 </div>
 
-                <!-- Deskripsi Toko -->
                 <p class="text-xs text-[#EBDAD0]/85 mt-2 max-w-2xl leading-relaxed">
                     {{ $product->store->description ?? 'Pengrajin perhiasan mutiara air tawar dan aksesoris wanita buatan tangan dari UMKM terverifikasi. Setiap koleksi dirangkai dengan sentuhan klasik modern dan berlapis emas 18K.' }}
                 </p>
 
-                <!-- Info Lokasi, Rating, & Jumlah Produk -->
                 <div class="flex flex-wrap items-center gap-5 mt-3 text-[11px] text-[#EBDAD0]/90">
                     <span class="flex items-center gap-1.5">
                         <i class="fa-solid fa-location-dot text-[#DFBC72]"></i>
@@ -422,7 +381,6 @@ $relFallbacks = [
             </div>
         </div>
 
-        <!-- Kanan: Tombol Kunjungi Toko -->
         <div class="shrink-0">
             <a href="{{ route('store.profile', $product->store->id) }}"
                 class="inline-flex items-center gap-2 border border-[#C8A14B] text-[#DFBC72] hover:bg-[#C8A14B] hover:text-[#2A1517] text-xs font-bold px-5 py-2.5 rounded-full transition">
@@ -435,33 +393,40 @@ $relFallbacks = [
 
 
 {{-- =========================================================================
-     5. SECTION REKOMENDASI SERUPA (4 KARTU PRODUK DI BAWAH GARIS PEMISAH)
+     5. SECTION REKOMENDASI SERUPA (HANYA MUNCUL JIKA ADA PRODUK REAL SELLER)
+     Seluruh section & kartu rekomendasi otomatis disembunyikan apabila belum
+     ada produk lain yang diposting beserta fotonya oleh Seller.
 ========================================================================= --}}
+@if($relatedProducts->isNotEmpty())
 <div class="max-w-7xl mx-auto px-4 md:px-6 pt-12 pb-16">
-    <!-- Garis tipis pemisah sebelum judul Rekomendasi Serupa -->
     <div class="border-t border-[#E8DED4] pt-10">
         <h2 class="text-xl sm:text-2xl font-extrabold text-[#231012] mb-6">
             Rekomendasi Serupa
         </h2>
 
-        <!-- Grid 4 Kartu Produk Rekomendasi -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            @foreach($relatedProducts as $idx => $rel)
+            @foreach($relatedProducts as $rel)
+            <!-- Kartu Rekomendasi Produk Real dari Postingan Seller -->
             <a href="{{ route('product.detail', $rel->slug) }}"
                 class="group bg-white rounded-[20px] p-3.5 border border-[#F0E7DF] shadow-[0_8px_24px_rgba(58,5,12,0.07)] hover:shadow-[0_12px_30px_rgba(58,5,12,0.12)] transition-all duration-300 flex flex-col">
 
-                <!-- Kotak Foto Rekomendasi -->
-                <div class="aspect-[4/4.5] rounded-[14px] overflow-hidden bg-[#EFE2DA]">
-                    <img src="{{ $rel->image ? asset('storage/'.$rel->image) : $relFallbacks[$idx % count($relFallbacks)] }}"
+                <!-- Kotak Foto Rekomendasi (100% murni dari upload Seller) -->
+                <div class="aspect-[4/4.5] rounded-[14px] overflow-hidden bg-[#EFE2DA] flex items-center justify-center">
+                    <img src="{{ asset('storage/' . $rel->image) }}"
                         alt="{{ $rel->name }}"
                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                 </div>
 
-                <!-- Nama & Harga Produk -->
+                <!-- Nama Produk, Nama Toko Seller, & Harga Real -->
                 <div class="pt-3.5">
                     <h3 class="font-bold text-sm text-[#231012] group-hover:text-[#680B16] line-clamp-1 transition">
                         {{ $rel->name }}
                     </h3>
+                    @if($rel->store)
+                    <p class="text-[11px] text-[#8E7D78] mt-0.5 truncate">
+                        {{ $rel->store->store_name }}
+                    </p>
+                    @endif
                     <p class="font-extrabold text-xs sm:text-sm text-[#680B16] mt-1">
                         Rp {{ number_format($rel->price, 0, ',', '.') }}
                     </p>
@@ -471,5 +436,6 @@ $relFallbacks = [
         </div>
     </div>
 </div>
+@endif
 
 @endsection

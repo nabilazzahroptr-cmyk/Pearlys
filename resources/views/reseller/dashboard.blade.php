@@ -1,156 +1,330 @@
+{{-- Menggunakan kerangka Sidebar & Header Seller dari resources/views/layouts/reseller.blade.php --}}
 @extends('layouts.reseller')
+
+{{-- Foto profil bulat toko di sebelah kiri judul header (sesuai desain Figma) --}}
+@section('header_left')
+<div class="w-11 h-11 rounded-full bg-[#F4EAE4] border border-[#E6DACF] overflow-hidden flex items-center justify-center shrink-0 shadow-sm">
+    @if(!empty($store->logo))
+    <img src="{{ asset('storage/' . $store->logo) }}" alt="{{ $store->store_name }}" class="w-full h-full object-cover">
+    @elseif(!empty($store->store_photo))
+    <img src="{{ asset('storage/' . $store->store_photo) }}" alt="{{ $store->store_name }}" class="w-full h-full object-cover">
+    @else
+    <span class="font-extrabold text-sm text-[#680B16]">{{ strtoupper(substr($store->store_name ?? 'P', 0, 1)) }}</span>
+    @endif
+</div>
+@endsection
+
+{{-- Nama Toko & Lencana Centang Hijau UMKM Terverifikasi --}}
 @section('page_title', $store->store_name)
 @section('title_badge')
-    <i class="fa-solid fa-circle-check text-[#2E7D57] text-sm" title="UMKM Terverifikasi"></i>
+<i class="fa-solid fa-circle-check text-[#216E4E] text-sm" title="UMKM Terverifikasi"></i>
 @endsection
 @section('page_subtitle', 'Dashboard ringkasan toko, pesanan masuk, dan performa penjualan')
 
 @section('content')
+
+@php
+/*
+|--------------------------------------------------------------------------
+| PEMETAAN LABEL & WARNA BADGE STATUS PESANAN (BAHASA INDONESIA)
+|--------------------------------------------------------------------------
+| Mengubah status database menjadi label ramah pengguna sesuai desain
+| (contoh: shipped -> "Dalam Pengiriman" dengan warna pill blush lembut).
+*/
+$orderStatusBadge = function (string $status) {
+return match ($status) {
+'ready_to_ship' => ['label' => 'Sedang Dikemas', 'class' => 'bg-[#F3E8C8] text-[#7A5912]'],
+'shipped' => ['label' => 'Dalam Pengiriman', 'class' => 'bg-[#F7E5E7] text-[#680B16]'],
+'completed' => ['label' => 'Selesai', 'class' => 'bg-[#E6F4EC] text-[#216E4E]'],
+'cancelled' => ['label' => 'Dibatalkan', 'class' => 'bg-stone-200 text-stone-600'],
+default => ['label' => ucfirst(str_replace('_', ' ', $status)), 'class' => 'bg-[#F7E5E7] text-[#680B16]'],
+};
+};
+@endphp
+
 <div class="space-y-6">
 
-    {{-- 4 Kartu KPI (Gambar 1) --}}
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-[#640D19] text-white rounded-2xl p-5 shadow-md card-hover">
-            <div class="text-xs text-rose-200/85">Total Penjualan</div>
-            <div class="text-2xl font-extrabold mt-2">Rp {{ number_format($totalSales, 0, ',', '.') }}</div>
-            <div class="text-[11px] text-[#F3D19C] mt-1.5">Terverifikasi lunas</div>
-        </div>
-        <div class="bg-white rounded-2xl border border-[#EFE5DC] p-5 shadow-sm card-hover">
-            <div class="text-xs text-stone-500">Total Produk</div>
-            <div class="text-2xl font-extrabold text-[#2B0A0F] mt-2">{{ $totalProducts }}</div>
-            <div class="text-[11px] text-stone-400 mt-1.5">{{ $activeProducts }} aktif dijual</div>
-        </div>
-        <div class="bg-white rounded-2xl border border-[#EFE5DC] p-5 shadow-sm card-hover">
-            <div class="text-xs text-stone-500">Pesanan Baru</div>
-            <div class="text-2xl font-extrabold text-[#B48422] mt-2">{{ $newOrdersCount }}</div>
-            <div class="text-[11px] text-stone-400 mt-1.5">Perlu dikonfirmasi</div>
-        </div>
-        <div class="bg-white rounded-2xl border border-[#EFE5DC] p-5 shadow-sm card-hover">
-            <div class="text-xs text-stone-500">Pesanan Selesai</div>
-            <div class="text-2xl font-extrabold text-[#2E7D57] mt-2">{{ $completedCount }}</div>
-            <div class="text-[11px] text-stone-400 mt-1.5">Total {{ $totalOrders }} pesanan</div>
-        </div>
-    </div>
+    {{-- =====================================================================
+         1. EMPAT KARTU KPI RINGKASAN TOKO (SESUAI DESAIN FIGMA)
+         - Kartu 1 (Marun Pekat): Total Penjualan
+         - Kartu 2 (Putih): Total Produk
+         - Kartu 3 (Putih - Angka Emas): Pesanan Baru
+         - Kartu 4 (Putih - Angka Hijau): Pesanan Selesai
+    ===================================================================== --}}
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
 
-    {{-- Pesanan Terbaru Masuk & Notifikasi Terbaru (Khusus Orderan) --}}
-    <div class="grid lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-[#EFE5DC] p-6 shadow-sm">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="font-extrabold text-base text-[#2B0A0F]">Pesanan Terbaru Masuk</h2>
-                <a href="{{ route('reseller.orders') }}" class="text-xs font-bold text-[#640D19] hover:underline">Lihat Semua Pesanan →</a>
+        <!-- Kartu 1: Total Penjualan (Marun Pekat PEARLYS) -->
+        <div class="bg-gradient-to-br from-[#680B16] to-[#520812] text-white rounded-[20px] p-6 shadow-[0_12px_28px_rgba(92,10,20,0.22)] card-hover">
+            <div class="text-xs font-medium text-[#F3D8DA]/90">Total Penjualan</div>
+            <div class="text-2xl font-extrabold mt-2 tracking-tight">
+                Rp {{ number_format($totalSales, 0, ',', '.') }}
+            </div>
+            <div class="text-[11px] text-[#E9B4B8] mt-1.5 font-medium">
+                Terverifikasi lunas
+            </div>
+        </div>
+
+        <!-- Kartu 2: Total Produk -->
+        <div class="bg-white rounded-[20px] border border-[#EFE5DC] p-6 shadow-[0_10px_28px_rgba(58,5,12,0.06)] card-hover">
+            <div class="text-xs font-medium text-[#7A6A65]">Total Produk</div>
+            <div class="text-2xl sm:text-[26px] font-extrabold text-[#231012] mt-2 tracking-tight">
+                {{ $totalProducts }}
+            </div>
+            <div class="text-[11px] text-[#8E7D78] mt-1.5">
+                {{ $activeProducts }} aktif dijual
+            </div>
+        </div>
+
+        <!-- Kartu 3: Pesanan Baru (Angka Emas) -->
+        <div class="bg-white rounded-[20px] border border-[#EFE5DC] p-6 shadow-[0_10px_28px_rgba(58,5,12,0.06)] card-hover">
+            <div class="text-xs font-medium text-[#7A6A65]">Pesanan Baru</div>
+            <div class="text-2xl sm:text-[26px] font-extrabold text-[#B8841B] mt-2 tracking-tight">
+                {{ $newOrdersCount }}
+            </div>
+            <div class="text-[11px] text-[#8E7D78] mt-1.5">
+                Perlu dikonfirmasi
+            </div>
+        </div>
+
+        <!-- Kartu 4: Pesanan Selesai (Angka Hijau) -->
+        <div class="bg-white rounded-[20px] border border-[#EFE5DC] p-6 shadow-[0_10px_28px_rgba(58,5,12,0.06)] card-hover">
+            <div class="text-xs font-medium text-[#7A6A65]">Pesanan Selesai</div>
+            <div class="text-2xl sm:text-[26px] font-extrabold text-[#216E4E] mt-2 tracking-tight">
+                {{ $completedCount }}
+            </div>
+            <div class="text-[11px] text-[#8E7D78] mt-1.5">
+                Total {{ $totalOrders }} pesanan
+            </div>
+        </div>
+
+    </section>
+
+
+    {{-- =====================================================================
+         2. PESANAN TERBARU MASUK (KIRI) & NOTIFIKASI TERBARU (KANAN)
+    ===================================================================== --}}
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- KIRI (8 KOLOM): Kartu Daftar Pesanan Terbaru Masuk -->
+        <div class="lg:col-span-8 bg-white rounded-[22px] border border-[#EFE5DC] p-6 sm:p-7 shadow-[0_12px_32px_rgba(58,5,12,0.07)]">
+            <!-- Header Kartu -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="font-extrabold text-base text-[#231012] tracking-tight">
+                    Pesanan Terbaru Masuk
+                </h2>
+                <a href="{{ route('reseller.orders') }}"
+                    class="text-xs font-bold text-[#680B16] hover:underline inline-flex items-center gap-1">
+                    <span>Lihat Semua Pesanan</span>
+                    <span>→</span>
+                </a>
             </div>
 
-            <div class="divide-y divide-[#F4EAE1]">
+            <!-- Daftar Baris Pesanan -->
+            <div class="divide-y divide-[#F2E9E1]">
                 @forelse($recentOrders as $o)
-                    @php $firstItem = $o->items->first(); @endphp
-                    <div class="py-3.5 flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <div class="w-12 h-12 rounded-xl bg-[#FAF6F1] border border-[#EFE5DC] overflow-hidden flex items-center justify-center shrink-0">
-                                @if($firstItem?->product?->image)
-                                    <img src="{{ asset('storage/'.$firstItem->product->image) }}" class="w-full h-full object-cover">
-                                @else
-                                    <i class="fa-solid fa-gem text-[#640D19]/40"></i>
-                                @endif
-                            </div>
-                            <div class="min-w-0">
-                                <div class="font-extrabold text-sm text-[#2B0A0F]">#{{ $o->order_number }} · {{ $o->user->name }}</div>
-                                <div class="text-xs text-stone-500 truncate mt-0.5">
-                                    {{ $firstItem ? $firstItem->quantity.'× '.$firstItem->product_name : '-' }} · Rp {{ number_format($o->subtotal,0,',','.') }} · {{ ucfirst($o->payment_status) }}
-                                </div>
-                            </div>
-                        </div>
+                @php
+                $firstItem = $o->items->first();
+                $badge = $orderStatusBadge($o->status);
+                $paymentText = $o->payment_status === 'paid' ? 'Lunas' : 'Menunggu Bayar';
+                $extraMeta = $o->tracking_number ?: $paymentText;
+                @endphp
+                <div class="py-4 first:pt-2 last:pb-1 flex flex-wrap items-center justify-between gap-4">
 
-                        <div>
-                            @if(in_array($o->status, ['pending_payment', 'processing']))
-                                <a href="{{ route('reseller.orders', ['status' => $o->status]) }}"
-                                   class="px-4 py-2 rounded-full bg-[#640D19] hover:bg-[#4A0811] text-white text-xs font-bold shadow-sm transition">
-                                    Terima &amp; Input Resi
-                                </a>
+                    <!-- Kiri: Thumbnail Foto Produk + Nomor Pesanan + Pembeli + Ringkasan -->
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-12 h-12 rounded-[14px] bg-[#FAF5F0] border border-[#EFE5DC] overflow-hidden flex items-center justify-center shrink-0">
+                            @if($firstItem && $firstItem->product && $firstItem->product->image)
+                            <img src="{{ asset('storage/' . $firstItem->product->image) }}"
+                                alt="{{ $firstItem->product_name }}"
+                                class="w-full h-full object-cover">
                             @else
-                                <span class="px-3.5 py-1.5 rounded-full bg-[#FDF2F4] text-[#640D19] text-xs font-bold capitalize">
-                                    {{ str_replace('_', ' ', $o->status) }}
-                                </span>
+                            <i class="fa-solid fa-gem text-[#680B16]/35 text-sm"></i>
                             @endif
                         </div>
+
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-sm text-[#231012] truncate">
+                                #{{ $o->order_number }} • {{ $o->user->name }}
+                            </div>
+                            <div class="text-xs text-[#7A6A65] truncate mt-0.5">
+                                {{ $firstItem ? ($firstItem->quantity . '× ' . $firstItem->product_name) : 'Pesanan Perhiasan' }}
+                                • Rp {{ number_format($o->subtotal, 0, ',', '.') }}
+                                • {{ $extraMeta }}
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Kanan: Tombol Aksi "Terima & Input Resi" atau Badge Status -->
+                    <div class="shrink-0">
+                        @if(in_array($o->status, ['pending_payment', 'processing']))
+                        <a href="{{ route('reseller.orders', ['status' => $o->status]) }}"
+                            class="inline-block px-5 py-2.5 rounded-full bg-[#680B16] hover:bg-[#4F0811] text-white text-xs font-bold shadow-[0_6px_14px_rgba(104,11,22,0.22)] transition">
+                            Terima &amp; Input Resi
+                        </a>
+                        @else
+                        <span class="inline-block px-4 py-1.5 rounded-full text-xs font-bold {{ $badge['class'] }}">
+                            {{ $badge['label'] }}
+                        </span>
+                        @endif
+                    </div>
+                </div>
                 @empty
-                    <div class="py-8 text-center text-xs text-stone-400">Belum ada pesanan masuk.</div>
+                <!-- Tampilan Rapi Jika Belum Ada Pesanan Masuk -->
+                <div class="py-10 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-full bg-[#FAF5F0] text-[#680B16]/60 flex items-center justify-center mb-3">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                    </div>
+                    <p class="text-xs font-bold text-[#231012]">Belum ada pesanan masuk</p>
+                    <p class="text-[11px] text-[#8E7D78] mt-1">Pesanan baru dari pembeli akan otomatis tampil di sini.</p>
+                </div>
                 @endforelse
             </div>
         </div>
 
-        {{-- Notifikasi Terbaru (Khusus Orderan + Tombol × Hapus & Hapus Semua) --}}
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-[#EFE5DC] p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
-                <h2 class="font-extrabold text-base text-[#2B0A0F]">Notifikasi Terbaru</h2>
+        <!-- KANAN (4 KOLOM): Kartu Notifikasi Terbaru (Khusus Orderan) -->
+        <div class="lg:col-span-4 bg-white rounded-[22px] border border-[#EFE5DC] p-6 shadow-[0_12px_32px_rgba(58,5,12,0.07)] space-y-4">
+            <!-- Header Notifikasi + Tombol Hapus Semua -->
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-extrabold text-base text-[#231012] tracking-tight">
+                    Notifikasi Terbaru
+                </h2>
                 @if($orderNotifications->count())
-                    <form action="{{ route('reseller.notif.clear', 'order') }}" method="POST">
-                        @csrf @method('DELETE')
-                        <button class="text-[11px] text-[#640D19] font-bold hover:underline">Hapus Notifikasi</button>
-                    </form>
+                <form action="{{ route('reseller.notif.clear', 'order') }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                        class="text-[11px] font-bold text-[#680B16] hover:underline cursor-pointer">
+                        Hapus Semua
+                    </button>
+                </form>
                 @endif
             </div>
 
-            <div class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+            <!-- Daftar Kartu Notifikasi (Item Pertama Krem-Emas, Berikutnya Blush Lembut) -->
+            <div class="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 @forelse($orderNotifications as $idx => $n)
-                    <div class="relative rounded-2xl p-3.5 pr-8 border text-xs {{ $idx === 0 ? 'bg-[#FDF8EA] border-[#E8D299]' : 'bg-[#F7F1EB] border-[#EFE5DC]' }}">
-                        <div class="font-extrabold text-[#2B0A0F]">{{ $n->title }}</div>
-                        <p class="text-[11px] text-stone-600 mt-0.5">{{ $n->message }}</p>
-                        <div class="text-[10px] text-stone-400 mt-1">{{ $n->created_at->diffForHumans() }}</div>
-                        <form action="{{ route('reseller.notif.delete', $n->id) }}" method="POST" class="absolute top-2.5 right-2.5">
-                            @csrf @method('DELETE')
-                            <button class="w-5 h-5 rounded-full hover:bg-black/10 text-stone-500 hover:text-red-600 flex items-center justify-center" title="Hapus">
-                                <i class="fa-solid fa-xmark text-[11px]"></i>
-                            </button>
-                        </form>
+                <div class="relative rounded-[16px] p-4 pr-9 border text-xs transition {{ $idx === 0 ? 'bg-[#F9F0D8] border-[#DFC484]' : 'bg-[#F6EDE7] border-[#ECE0D8]' }}">
+                    <div class="font-extrabold text-[#231012] leading-snug">
+                        {{ $n->title }}
                     </div>
+                    <p class="text-[11px] text-[#5C4A3E] mt-1 leading-relaxed">
+                        {{ $n->message }}
+                    </p>
+                    <div class="text-[10px] text-[#8E7D78] mt-1.5">
+                        {{ $n->created_at->diffForHumans() }}
+                    </div>
+
+                    <!-- Tombol Hapus Satuan (×) -->
+                    <form action="{{ route('reseller.notif.delete', $n->id) }}" method="POST" class="absolute top-3 right-3">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                            title="Hapus notifikasi"
+                            class="w-5 h-5 rounded-full hover:bg-black/10 text-[#8E7D78] hover:text-[#B91C1C] flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-xmark text-[11px]"></i>
+                        </button>
+                    </form>
+                </div>
                 @empty
-                    <p class="text-xs text-stone-400 text-center py-6">Belum ada notifikasi pesanan.</p>
+                <div class="py-8 text-center text-xs text-[#8E7D78]">
+                    Belum ada notifikasi pesanan terbaru.
+                </div>
                 @endforelse
             </div>
         </div>
-    </div>
 
-    {{-- Grafik Garis: 3 Produk Penjualan Paling Banyak --}}
-    <div class="bg-white rounded-2xl border border-[#EFE5DC] p-6 shadow-sm">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+    </section>
+
+
+    {{-- =====================================================================
+         3. GRAFIK TREN 3 PRODUK TERLARIS (6 BULAN TERAKHIR)
+         Data dikirim lewat atribut JSON aman agar tidak rusak oleh auto-format.
+    ===================================================================== --}}
+    @if(!empty($chartSeries))
+    <section class="bg-white rounded-[22px] border border-[#EFE5DC] p-6 sm:p-7 shadow-[0_12px_32px_rgba(58,5,12,0.07)]">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-5">
             <div>
-                <h2 class="font-extrabold text-base text-[#2B0A0F]">Grafik Tren 3 Produk Terlaris</h2>
-                <p class="text-xs text-stone-400">Perbandingan jumlah unit terjual dari 3 produk paling diminati (6 bulan terakhir)</p>
+                <h2 class="font-extrabold text-base text-[#231012] tracking-tight">
+                    Grafik Tren 3 Produk Terlaris
+                </h2>
+                <p class="text-xs text-[#8E7D78] mt-0.5">
+                    Perbandingan jumlah unit terjual dari 3 produk paling diminati (6 bulan terakhir)
+                </p>
             </div>
-            <span class="px-3.5 py-1 rounded-full bg-[#F7F1EB] text-[#640D19] text-xs font-bold">Top 3 Best Seller</span>
+            <span class="px-3.5 py-1 rounded-full bg-[#F6EDE7] text-[#680B16] text-xs font-bold">
+                Top 3 Best Seller
+            </span>
         </div>
+
         <div class="h-64">
             <canvas id="topProductsLineChart"></canvas>
         </div>
-    </div>
+    </section>
+
+    <!-- Data JSON Grafik (dipisahkan di elemen script JSON agar aman dari formatter editor) -->
+    <script id="chart-series-json" type="application/json">
+        @json($chartSeries)
+    </script>
+    <script id="chart-months-json" type="application/json">
+        @json($chartMonths)
+    </script>
+
+    <!-- Script Chart.js untuk Merender Grafik Garis Tren Produk Terlaris -->
+    <script>
+        (function() {
+            const canvas = document.getElementById('topProductsLineChart');
+            const seriesEl = document.getElementById('chart-series-json');
+            const monthsEl = document.getElementById('chart-months-json');
+            if (!canvas || !seriesEl || !monthsEl || typeof Chart === 'undefined') return;
+
+            const seriesData = JSON.parse(seriesEl.textContent || '[]');
+            const monthLabels = JSON.parse(monthsEl.textContent || '[]');
+
+            new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: monthLabels,
+                    datasets: seriesData.map(function(s) {
+                        return {
+                            label: s.label,
+                            data: s.data,
+                            borderColor: s.color,
+                            backgroundColor: s.color + '20',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            tension: 0.35,
+                            fill: false
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+    @endif
 
 </div>
-
-<script>
-const seriesData = @json($chartSeries);
-new Chart(document.getElementById('topProductsLineChart'), {
-    type: 'line',
-    data: {
-        labels: @json($chartMonths),
-        datasets: seriesData.map(s => ({
-            label: s.label,
-            data: s.data,
-            borderColor: s.color,
-            backgroundColor: s.color + '20',
-            borderWidth: 2.5,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            tension: 0.35,
-            fill: false
-        }))
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, font: { size: 11 } } } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-    }
-});
-</script>
 @endsection

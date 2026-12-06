@@ -43,6 +43,55 @@ Route::middleware(['auth'])->group(function () {
 
 // ==================== CUSTOMER (WAJIB LOGIN) ====================
 Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
+    // Halaman Profil Customer (menampilkan ringkasan pesanan, keranjang, alamat, & voucher real dari database)
+    Route::get('/profil', function () {
+        $user = auth()->user();
+        // Hanya menghitung pesanan & keranjang produk real (yang sudah memiliki foto upload seller)
+        $orders = \App\Models\Order::with('items.product')
+            ->where('user_id', $user->id)
+            ->get()
+            ->filter(fn ($order) => $order->items->contains(fn ($item) => !empty($item->product?->image)));
+        $countDiproses = $orders->whereIn('status', ['pending_payment', 'processing', 'ready_to_ship'])->count();
+        $countDikirim = $orders->where('status', 'shipped')->count();
+        $countSelesai = $orders->where('status', 'completed')->count();
+        $cartCount = \App\Models\Cart::where('user_id', $user->id)
+            ->whereHas('product', fn ($q) => $q->whereNotNull('image')->where('image', '!=', ''))
+            ->sum('quantity');
+        $defaultAddress = \App\Models\Address::where('user_id', $user->id)->orderByDesc('is_default')->first();
+        $vouchers = \App\Models\Voucher::where('is_active', true)->whereDate('end_date', '>=', now())->latest()->get();
+        $claimedIds = \App\Models\UserVoucher::where('user_id', $user->id)->pluck('voucher_id')->toArray();
+        $userStore = \App\Models\Store::where('user_id', $user->id)->first();
+        $isActiveReseller = $user->role === 'reseller' || ($userStore && $userStore->status === 'approved');
+
+        return view('customer.profile', compact(
+            'user', 'countDiproses', 'countDikirim', 'countSelesai',
+            'cartCount', 'defaultAddress', 'vouchers', 'claimedIds',
+            'userStore', 'isActiveReseller'
+        ));
+    })->name('profile');
+
+    // Halaman khusus Ubah Nomor Handphone (sesuai desain Keamanan Akun & OTP)
+    Route::get('/profil/ubah-hp', function () {
+        $user = auth()->user();
+        return view('customer.change-phone', compact('user'));
+    })->name('profile.phone');
+
+    // Update Nomor Handphone atau Foto Profil Customer (langsung simpan ke tabel users)
+    Route::post('/profil/update', function (\Illuminate\Http\Request $request) {
+        $user = auth()->user();
+
+        if ($request->hasFile('avatar')) {
+            $request->validate(['avatar' => 'image|mimes:jpg,jpeg,png,webp|max:2048']);
+            $path = $request->file('avatar')->store('avatars', 'public');
+            $user->update(['avatar' => $path]);
+            return back()->with('success', 'Foto profil berhasil diperbarui!');
+        }
+
+        $data = $request->validate(['phone' => 'required|string|max:25']);
+        $user->update(['phone' => $data['phone']]);
+        return redirect()->route('customer.profile')->with('success', 'Nomor handphone berhasil diperbarui!');
+    })->name('profile.update');
+
     // Keranjang & Checkout
     Route::get('/keranjang', [CustomerController::class, 'cartCheckout'])->name('cart');
     Route::post('/keranjang/tambah/{productId}', [CustomerController::class, 'addToCart'])->name('cart.add');
@@ -64,7 +113,28 @@ Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(functi
     Route::post('/pesanan/{id}/bayar', [CustomerController::class, 'payOrder'])->name('orders.pay');
     Route::post('/pesanan/{id}/batal', [CustomerController::class, 'cancelOrder'])->name('orders.cancel');
     Route::post('/pesanan/{id}/terima', [CustomerController::class, 'completeOrder'])->name('orders.complete');
+    // Halaman Ruang Ulasan khusus untuk pesanan selesai (menampilkan form bintang + ulasan real pembeli lain)
+    Route::get('/pesanan/{id}/ulasan', function (int $id) {
+        $order = \App\Models\Order::with(['items.product', 'store'])
+            ->where('user_id', auth()->id())
+            ->where('status', 'completed')
+            ->findOrFail($id);
+        $productIds = $order->items->pluck('product_id')->filter();
+        $otherReviews = \App\Models\Review::with('user')
+            ->whereIn('product_id', $productIds)
+            ->latest()
+            ->take(6)
+            ->get();
+        return view('customer.review', compact('order', 'otherReviews'));
+    })->name('orders.review.page');
     Route::post('/pesanan/{id}/ulasan', [CustomerController::class, 'submitReview'])->name('orders.review');
+    // Halaman Form Pengajuan Pengembalian / Retur khusus pesanan selesai
+    Route::get('/pesanan/{id}/pengajuan', function (int $id) {
+        $order = \App\Models\Order::with(['items.product', 'store'])
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
+        return view('customer.return-claim', compact('order'));
+    })->name('orders.claim.page');
     Route::post('/pesanan/{id}/pengajuan', [CustomerController::class, 'submitClaim'])->name('orders.claim');
 
     // Klaim Voucher

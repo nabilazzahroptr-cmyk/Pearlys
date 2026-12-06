@@ -6,15 +6,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- @yield('title') : Judul tab browser yang bisa diganti-ganti di tiap halaman -->
-    <title>@yield('title', 'PEARLYS — Aksesoris & Perhiasan Mutiara 18K')</title>
+    <title>@yield('title', 'PEARLYS — Aksesoris & Perhiasan Mutiara')</title>
 
-    <!-- Tailwind CSS (CDN), Alpine.js (untuk dropdown, galeri, & modal blog), Font Awesome (ikon), & Google Fonts -->
+    <!-- Tailwind CSS (CDN), Alpine.js (untuk dropdown, galeri, & checkout), Font Awesome (ikon), & Google Fonts -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Gaya dasar & class helper bawaan tema PEARLYS -->
+    <!-- Gaya dasar, class helper PEARLYS, & animasi teks iklan berjalan (marquee) -->
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -51,6 +51,29 @@
         /* Mencegah dropdown/modal Alpine berkedip sekilas saat halaman baru dimuat */
         [x-cloak] {
             display: none !important;
+        }
+
+        /* Animasi teks berjalan (marquee) untuk bar iklan di bawah navbar */
+        @keyframes ticker-scroll {
+            0% {
+                transform: translateX(0%);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* Wadah teks iklan yang berjalan terus tanpa putus */
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            animation: ticker-scroll 26s linear infinite;
+        }
+
+        /* Animasi otomatis berhenti sejenak saat kursor diarahkan ke teks iklan */
+        .ticker-track:hover {
+            animation-play-state: paused;
         }
     </style>
 </head>
@@ -94,9 +117,9 @@
                     Blog
                 </a>
 
-                <!-- Pesanan Saya tetap tampil di navbar (kalau belum login diarahkan ke halaman Login) -->
-                <a href="{{ auth()->check() ? route('customer.orders') : route('login') }}"
-                    class="{{ request()->routeIs('customer.orders') ? 'text-[#6D0F1B] font-bold border-b-2 border-[#C9A24B] pb-1' : 'hover:text-[#6D0F1B]' }} transition">
+                <!-- Pesanan Saya langsung menuju /customer/pesanan (jika belum login otomatis diarahkan ke Login oleh Laravel) -->
+                <a href="{{ route('customer.orders') }}"
+                    class="{{ request()->routeIs('customer.orders', 'customer.orders.review.page', 'customer.orders.claim.page') ? 'text-[#6D0F1B] font-bold border-b-2 border-[#C9A24B] pb-1' : 'hover:text-[#6D0F1B]' }} transition">
                     Pesanan Saya
                 </a>
             </nav>
@@ -104,9 +127,11 @@
             {{-- Aksi Kanan: Chat, Keranjang, Profil / Login & Register --}}
             <div class="flex items-center gap-3 text-xs">
                 @auth
-                {{-- Hitung jumlah barang di keranjang & notifikasi belum dibaca untuk user yang login --}}
+                {{-- Hitung jumlah barang real di keranjang & notifikasi belum dibaca untuk user yang login --}}
                 @php
-                $cartCount = \App\Models\Cart::where('user_id', auth()->id())->sum('quantity');
+                $cartCount = \App\Models\Cart::where('user_id', auth()->id())
+                ->whereHas('product', fn ($q) => $q->whereNotNull('image')->where('image', '!=', ''))
+                ->sum('quantity');
                 $unreadNotif = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
                 $userStore = \App\Models\Store::where('user_id', auth()->id())->first();
                 $isActiveReseller = auth()->user()->role === 'reseller' || ($userStore && $userStore->status === 'approved');
@@ -125,84 +150,19 @@
                     @endif
                 </a>
 
-                {{-- Dropdown Menu Profil (Alpine.js) --}}
-                <div x-data="{ open: false }" class="relative">
-                    <button type="button" @click="open = !open"
-                        class="relative w-9 h-9 rounded-full border border-[#EAE0D5] bg-[#FAF6F1] hover:border-[#6D0F1B] flex items-center justify-center text-[#6D0F1B] transition"
-                        title="Menu Profil">
-                        <i class="fa-regular fa-user"></i>
-                        @if($unreadNotif > 0)
-                        <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-600 rounded-full border border-white"></span>
-                        @endif
-                    </button>
-
-                    <div x-show="open" x-cloak x-transition @click.away="open = false"
-                        class="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#EFE5DC] py-2 z-50 text-xs">
-                        <div class="px-4 py-2.5 border-b border-[#F4EAE1]">
-                            <div class="font-bold text-[#6D0F1B] truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-[10px] text-stone-400 uppercase mt-0.5">{{ auth()->user()->role }}</div>
-                        </div>
-
-                        {{-- Menu Khusus Role / Reseller --}}
-                        @if(auth()->user()->role === 'superadmin')
-                        <a href="{{ route('superadmin.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
-                            <i class="fa-solid fa-gauge w-4 text-center"></i>
-                            <span>Dashboard SuperAdmin</span>
-                        </a>
-                        @elseif($isActiveReseller)
-                        <a href="{{ route('reseller.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
-                            <i class="fa-solid fa-store w-4 text-center"></i>
-                            <span>Dashboard Reseller</span>
-                        </a>
-                        @else
-                        <a href="{{ route('reseller.register') }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
-                            <span class="flex items-center gap-2">
-                                <i class="fa-solid fa-store w-4 text-center"></i>
-                                <span>Daftar Reseller</span>
-                            </span>
-                            @if($userStore && $userStore->status === 'pending')
-                            <span class="px-2 py-0.5 rounded-full bg-[#F5EDD6] text-[#8A6213] text-[10px] font-bold">Pending</span>
-                            @elseif($userStore && in_array($userStore->status, ['revision', 'rejected']))
-                            <span class="px-2 py-0.5 rounded-full bg-[#F9DDE1] text-[#9B1C31] text-[10px] font-bold">Revisi</span>
-                            @endif
-                        </a>
-                        @endif
-
-                        <hr class="my-1 border-[#F4EAE1]">
-
-                        <a href="{{ route('customer.orders') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
-                            <i class="fa-solid fa-box w-4 text-center text-stone-500"></i>
-                            <span>Pesanan Saya</span>
-                        </a>
-                        <a href="{{ route('customer.addresses') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
-                            <i class="fa-solid fa-location-dot w-4 text-center text-stone-500"></i>
-                            <span>Alamat Pengiriman</span>
-                        </a>
-                        <a href="{{ route('customer.vouchers.info') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1]">
-                            <i class="fa-solid fa-ticket w-4 text-center text-stone-500"></i>
-                            <span>Voucher &amp; Promo</span>
-                        </a>
-                        <a href="{{ route('customer.help') }}" class="flex items-center justify-between px-4 py-2 hover:bg-[#FAF6F1]">
-                            <span class="flex items-center gap-2">
-                                <i class="fa-solid fa-bell w-4 text-center text-stone-500"></i>
-                                <span>Bantuan &amp; Notifikasi</span>
-                            </span>
-                            @if($unreadNotif > 0)
-                            <span class="bg-[#6D0F1B] text-white px-1.5 py-0.5 rounded-full text-[10px] font-bold">{{ $unreadNotif }}</span>
-                            @endif
-                        </a>
-
-                        <hr class="my-1 border-[#F4EAE1]">
-
-                        <form action="{{ route('logout') }}" method="POST">
-                            @csrf
-                            <button class="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 font-semibold">
-                                <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
-                                <span>Keluar</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
+                {{-- Ikon Profil Customer: klik langsung menuju Halaman Profil Customer (/customer/profil) --}}
+                <a href="{{ route('customer.profile') }}"
+                    class="relative w-9 h-9 rounded-full border {{ request()->routeIs('customer.profile') ? 'border-[#6D0F1B] bg-[#F4E9E3]' : 'border-[#EAE0D5] bg-[#FAF6F1] hover:border-[#6D0F1B]' }} flex items-center justify-center text-[#6D0F1B] transition overflow-hidden"
+                    title="Profil Saya">
+                    @if(auth()->user()->avatar)
+                    <img src="{{ asset('storage/' . auth()->user()->avatar) }}" alt="{{ auth()->user()->name }}" class="w-full h-full object-cover">
+                    @else
+                    <i class="fa-regular fa-user"></i>
+                    @endif
+                    @if($unreadNotif > 0)
+                    <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-red-600 rounded-full border border-white"></span>
+                    @endif
+                </a>
                 @else
                 {{-- Tampilan kanan jika pengunjung belum login --}}
                 <div class="hidden sm:flex items-center gap-2 text-stone-600 font-medium mr-1">
@@ -255,40 +215,100 @@
             <a href="{{ route('products.index') }}" class="block py-1.5 {{ request()->routeIs('products.index', 'product.detail') ? 'text-[#6D0F1B] font-bold' : '' }}">Produk</a>
             <a href="{{ route('about') }}" class="block py-1.5 {{ request()->routeIs('about') ? 'text-[#6D0F1B] font-bold' : '' }}">Tentang Kami</a>
             <a href="{{ route('blog') }}" class="block py-1.5 {{ request()->routeIs('blog') ? 'text-[#6D0F1B] font-bold' : '' }}">Blog</a>
-            <a href="{{ auth()->check() ? route('customer.orders') : route('login') }}" class="block py-1.5 {{ request()->routeIs('customer.orders') ? 'text-[#6D0F1B] font-bold' : '' }}">Pesanan Saya</a>
+            <a href="{{ route('customer.orders') }}" class="block py-1.5 {{ request()->routeIs('customer.orders', 'customer.orders.review.page', 'customer.orders.claim.page') ? 'text-[#6D0F1B] font-bold' : '' }}">Pesanan Saya</a>
         </div>
 
-        {{-- Ticker Bar Maroon Gelap di bawah Navbar --}}
+        {{-- =====================================================================
+             TICKER BAR MAROON GELAP BERJALAN LAYAKNYA IKLAN (MARQUEE)
+             Teks diulang 2x di dalam .ticker-track agar berjalan mulus tanpa putus
+        ===================================================================== --}}
         <div class="bg-[#4B0811] text-[#F6E8D5] text-[11px] py-2 overflow-hidden">
-            <div class="max-w-7xl mx-auto px-4 flex flex-wrap justify-center md:justify-between items-center gap-4 tracking-wide">
-                <span><i class="fa-solid fa-gem text-[#C9A24B] mr-1.5"></i>Necklace • Kalung Mutiara 18K — Diskon 15%</span>
-                <span class="hidden sm:inline"><i class="fa-solid fa-wand-magic-sparkles text-[#C9A24B] mr-1.5"></i>Bracelet • Gelang Rantai Mutiara Air Tawar</span>
-                <span class="hidden md:inline"><i class="fa-solid fa-star text-[#C9A24B] mr-1.5"></i>Earrings • Anting Pita &amp; Baroque Drops Baru</span>
-                <span class="hidden lg:inline"><i class="fa-solid fa-ring text-[#C9A24B] mr-1.5"></i>Rings • Cincin Crimson Garnet Best Seller</span>
+            <div class="ticker-track">
+                @for ($i = 0; $i < 2; $i++)
+                    <div class="flex items-center gap-12 pr-12 whitespace-nowrap tracking-wide">
+                    <span><i class="fa-solid fa-gem text-[#C9A24B] mr-1.5"></i>Sentuhan klasik untuk gaya sehari-hari</span>
+                    <span><i class="fa-solid fa-wand-magic-sparkles text-[#C9A24B] mr-1.5"></i>Detail simpel yang langsung mencuri perhatian</span>
+                    <span><i class="fa-solid fa-star text-[#C9A24B] mr-1.5"></i>Definisi elegan tanpa perlu usaha berlebih</span>
+                    <span><i class="fa-solid fa-ring text-[#C9A24B] mr-1.5"></i>Diskoooon 15%</span>
             </div>
+            @endfor
+        </div>
         </div>
     </header>
 
     {{-- =========================================================================
-         NOTIFIKASI FLASH ALERT (Pesan sukses / error dari backend setelah aksi)
+         NOTIFIKASI FLASH ALERT (DESAIN KARTU KREM-EMAS + IKON BULAT PEARLYS)
+         Otomatis muncul saat backend mengirim pesan sukses, peringatan, atau error.
     ========================================================================= --}}
-    <div class="max-w-7xl mx-auto w-full px-4 md:px-6 mt-4">
+    @if(session('success') || session('error') || $errors->any())
+    <div class="max-w-5xl mx-auto w-full px-4 md:px-6 mt-5 space-y-3">
+
+        <!-- Notifikasi Sukses -->
         @if(session('success'))
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs mb-2">
-            <i class="fa-solid fa-circle-check mr-1.5"></i>{{ session('success') }}
+        <div x-data="{ show: true }" x-show="show" x-transition
+            class="bg-[#EFE8DC] border border-[#CEB696] rounded-[20px] px-5 py-4 flex items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-4">
+                <div class="w-11 h-11 rounded-full bg-[#217852] text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <i class="fa-solid fa-check text-base"></i>
+                </div>
+                <div>
+                    <div class="font-extrabold text-sm text-[#2B1D14]">Berhasil</div>
+                    <p class="text-xs sm:text-[13px] text-[#5C4A3E] mt-0.5 leading-relaxed">{{ session('success') }}</p>
+                </div>
+            </div>
+            <button type="button" @click="show = false" aria-label="Tutup notifikasi"
+                class="text-[#7A6A65] hover:text-[#2B1D14] text-sm px-2 cursor-pointer transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
         @endif
+
+        <!-- Notifikasi Peringatan / Aksi Ditolak (Persis Desain Kartu Krem-Emas + Ikon Gembok Cokelat) -->
         @if(session('error'))
-        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-2xl text-xs mb-2">
-            <i class="fa-solid fa-circle-exclamation mr-1.5"></i>{{ session('error') }}
+        <div x-data="{ show: true }" x-show="show" x-transition
+            class="bg-[#EFE8DC] border border-[#CEB696] rounded-[20px] px-5 py-4 flex items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-4">
+                <div class="w-11 h-11 rounded-full bg-[#9A5208] text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <i class="fa-solid fa-lock text-base"></i>
+                </div>
+                <div>
+                    <div class="font-extrabold text-sm text-[#2B1D14]">Pemberitahuan Pesanan</div>
+                    <p class="text-xs sm:text-[13px] text-[#5C4A3E] mt-0.5 leading-relaxed">{{ session('error') }}</p>
+                </div>
+            </div>
+            <button type="button" @click="show = false" aria-label="Tutup notifikasi"
+                class="text-[#7A6A65] hover:text-[#2B1D14] text-sm px-2 cursor-pointer transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
         @endif
+
+        <!-- Notifikasi Error Validasi Form -->
         @if($errors->any())
-        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-2xl text-xs mb-2">
-            <ul class="list-disc pl-5">@foreach($errors->all() as $err) <li>{{ $err }}</li> @endforeach</ul>
+        <div x-data="{ show: true }" x-show="show" x-transition
+            class="bg-[#EFE8DC] border border-[#CEB696] rounded-[20px] px-5 py-4 flex items-start justify-between gap-4 shadow-sm">
+            <div class="flex items-start gap-4">
+                <div class="w-11 h-11 rounded-full bg-[#680B16] text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                    <i class="fa-solid fa-circle-exclamation text-base"></i>
+                </div>
+                <div>
+                    <div class="font-extrabold text-sm text-[#2B1D14]">Periksa Kembali Isian Formulir</div>
+                    <ul class="list-disc pl-4 text-xs sm:text-[13px] text-[#5C4A3E] mt-1 space-y-0.5">
+                        @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+            <button type="button" @click="show = false" aria-label="Tutup notifikasi"
+                class="text-[#7A6A65] hover:text-[#2B1D14] text-sm px-2 cursor-pointer transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
         @endif
+
     </div>
+    @endif
 
     {{-- =========================================================================
          AREA KONTEN UTAMA (Diisi otomatis oleh @section('content') tiap halaman)
@@ -303,12 +323,12 @@
     <footer class="bg-[#4B0811] text-[#EBDAD0] mt-16 py-12 text-xs">
         <div class="max-w-7xl mx-auto px-4 md:px-6 grid sm:grid-cols-2 md:grid-cols-4 gap-8">
 
-            <!-- Kolom 1: Brand -->
+            <!-- Kolom 1: Brand & Deskripsi Singkat -->
             <div>
                 <div class="font-brand text-xl font-bold tracking-[0.15em] text-[#C9A24B] mb-2">PEARLYS</div>
+                <div class="text-[11px] font-semibold text-white mb-1">Since 2024</div>
                 <p class="text-[11px] text-[#D8BEB1] leading-relaxed">
-                    Since 2024.<br>
-                    Mutiara air tawar &amp; perhiasan berlapis emas 18K.
+                    Mutiara air tawar &amp; perhiasan berlapis emas 18K dari pengrajin UMKM pilihan Indonesia.
                 </p>
             </div>
 
@@ -320,7 +340,7 @@
                     <li><a href="{{ route('products.index') }}" class="hover:text-white transition">Produk</a></li>
                     <li><a href="{{ route('about') }}" class="hover:text-white transition">Tentang Kami</a></li>
                     <li><a href="{{ route('blog') }}" class="hover:text-white transition">Blog</a></li>
-                    <li><a href="{{ auth()->check() ? route('customer.orders') : route('login') }}" class="hover:text-white transition">Pesanan Saya</a></li>
+                    <li><a href="{{ route('customer.orders') }}" class="hover:text-white transition">Pesanan Saya</a></li>
                     @if(auth()->check() && auth()->user()->role === 'reseller')
                     <li><a href="{{ route('reseller.dashboard') }}" class="hover:text-white transition">Dashboard Reseller</a></li>
                     @else
@@ -333,7 +353,6 @@
             <div>
                 <div class="font-bold text-white mb-3">Kontak Usaha</div>
                 <ul class="space-y-2 text-[#D8BEB1]">
-                    <li>Instagram: @pearlys.atelier</li>
                     <li>Email: hello@pearlys.id</li>
                     <li>WhatsApp: +62 812-3456-7890</li>
                 </ul>
