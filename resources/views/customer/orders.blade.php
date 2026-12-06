@@ -9,15 +9,12 @@
 @php
 /*
 |--------------------------------------------------------------------------
-| 1. FILTER PESANAN REAL (MENYEMBUNYIKAN PESANAN DUMMY TANPA PRODUK SELLER)
+| 1. DAFTAR PESANAN MILIK CUSTOMER YANG SEDANG LOGIN
 |--------------------------------------------------------------------------
-| Hanya menampilkan pesanan yang berisi produk real (sudah di-upload fotonya
-| oleh Seller). Jika belum ada pesanan produk real, tabel otomatis kosong
-| dan menampilkan status "Belum Ada Pesanan".
+| Menampilkan seluruh pesanan asli milik akun customer yang sedang login
+| (termasuk jika produk belum memiliki foto atau sudah dihapus oleh seller).
 */
-$realOrders = $orders->filter(function ($order) {
-return $order->items->contains(fn ($item) => !empty($item->product?->image));
-});
+$realOrders = $orders;
 
 /*
 |--------------------------------------------------------------------------
@@ -30,8 +27,8 @@ return $order->items->contains(fn ($item) => !empty($item->product?->image));
 $statusConfig = function (string $status) {
 return match ($status) {
 'pending_payment' => [
-'label' => 'Proses',
-'class' => 'bg-[#F7E5E7] text-[#8E2A37]',
+'label' => 'Menunggu Bayar',
+'class' => 'bg-[#F5EBD6] text-[#8A6213]',
 ],
 'processing' => [
 'label' => 'Proses',

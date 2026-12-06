@@ -22,6 +22,19 @@
     // Ambil alamat utama (is_default), atau alamat pertama jika belum ada yang ditandai utama
     $defaultAddr = $addresses->firstWhere('is_default', true) ?? $addresses->first();
 
+    // Menyiapkan daftar seluruh alamat tersimpan agar teks alamat langsung berubah saat dropdown dipilih
+    $addressItems = $addresses->map(function ($addr) {
+        $housePrefix = $addr->house_number ? $addr->house_number . ', ' : '';
+        return [
+            'id'             => (string) $addr->id,
+            'recipient_name' => $addr->recipient_name,
+            'phone'          => $addr->phone,
+            'full_address'   => $housePrefix . 'Desa ' . $addr->village . ', Kec. ' . $addr->district . ', ' . $addr->city . ', ' . $addr->province . ' ' . $addr->postal_code,
+            'landmark'       => $addr->landmark ?? '',
+            'is_default'     => (bool) $addr->is_default,
+        ];
+    })->values();
+
     // Menyiapkan daftar voucher diklaim untuk perhitungan live di frontend
     $voucherItems = $claimedVouchers->map(function ($uv) {
     $v = $uv->voucher;
@@ -56,7 +69,14 @@
             paymentMethod: 'QRIS / E-Wallet (GoPay, OVO, DANA)',
             selectedMarketplaceId: '',
             selectedStoreId: '',
+            addresses: @js($addressItems),
+            selectedAddressId: '{{ $defaultAddr ? $defaultAddr->id : '' }}',
             vouchers: @js($voucherItems),
+
+            // Alamat pengiriman yang sedang dipilih (otomatis berubah saat dropdown diganti)
+            get selectedAddress() {
+                return this.addresses.find(a => String(a.id) === String(this.selectedAddressId)) || this.addresses[0] || null;
+            },
 
             // Nama kurir yang dikirim ke backend saat tombol Bayar diklik
             get courier() {
@@ -334,28 +354,29 @@
                     <input type="hidden" name="address_id" value="{{ $defaultAddr->id }}">
                     @endif
 
-                    <div class="pl-5 space-y-1">
+                    <div class="pl-5 space-y-1.5">
                         <div class="text-xs sm:text-sm text-[#231012]">
-                            <strong class="font-bold">{{ $defaultAddr->recipient_name }}</strong>
+                            <strong class="font-bold" x-text="selectedAddress ? selectedAddress.recipient_name : ''">{{ $defaultAddr->recipient_name }}</strong>
                             <span class="text-[#8E7D78] mx-1">•</span>
-                            <span class="text-[#5C4E4A]">{{ $defaultAddr->phone }}</span>
+                            <span class="text-[#5C4E4A]" x-text="selectedAddress ? selectedAddress.phone : ''">{{ $defaultAddr->phone }}</span>
                         </div>
-                        <p class="text-xs text-[#5C4E4A] leading-relaxed">
+                        <p class="text-xs text-[#5C4E4A] leading-relaxed" x-text="selectedAddress ? selectedAddress.full_address : ''">
                             {{ $defaultAddr->house_number ? $defaultAddr->house_number . ', ' : '' }}Desa {{ $defaultAddr->village }}, Kec. {{ $defaultAddr->district }}, {{ $defaultAddr->city }}, {{ $defaultAddr->province }} {{ $defaultAddr->postal_code }}
                         </p>
-                        @if($defaultAddr->landmark)
-                        <p class="text-[11px] font-medium text-[#7A1320] pt-0.5">
-                            Patokan: {{ $defaultAddr->landmark }}
+                        <p class="text-[11px] font-medium text-[#7A1320] pt-0.5"
+                           x-show="selectedAddress && selectedAddress.landmark"
+                           x-cloak>
+                            Patokan: <span x-text="selectedAddress ? selectedAddress.landmark : ''"></span>
                         </p>
-                        @endif
 
                         @if($addresses->count() > 1)
-                        <div class="pt-2">
-                            <select name="address_id" required
-                                class="bg-[#F7F1EB] border border-[#E2D6CC] rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[#231012] focus:outline-none focus:border-[#680B16]">
+                        <div class="pt-2.5 flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-semibold text-[#7A6A65]">Ganti cepat alamat pengiriman:</span>
+                            <select name="address_id" x-model="selectedAddressId" required
+                                class="bg-[#F7F1EB] border border-[#E2D6CC] rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[#231012] focus:outline-none focus:border-[#680B16] cursor-pointer">
                                 @foreach($addresses as $addr)
-                                <option value="{{ $addr->id }}" @selected($addr->id === $defaultAddr->id)>
-                                    {{ $addr->recipient_name }} — {{ $addr->city }} ({{ $addr->postal_code }})
+                                <option value="{{ $addr->id }}">
+                                    {{ $addr->recipient_name }} — {{ $addr->city }} ({{ $addr->postal_code }}){{ $addr->is_default ? ' • Utama' : '' }}
                                 </option>
                                 @endforeach
                             </select>

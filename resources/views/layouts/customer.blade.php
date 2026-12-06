@@ -151,9 +151,7 @@
                 @auth
                 {{-- Hitung jumlah barang real di keranjang & notifikasi belum dibaca untuk user yang login --}}
                 @php
-                $cartCount = \App\Models\Cart::where('user_id', auth()->id())
-                ->whereHas('product', fn ($q) => $q->whereNotNull('image')->where('image', '!=', ''))
-                ->sum('quantity');
+                $cartCount = \App\Models\Cart::where('user_id', auth()->id())->sum('quantity');
                 $customerNotifs = \App\Models\AppNotification::where('user_id', auth()->id())->latest()->take(20)->get();
                 $unreadNotif = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
                 $userStore = \App\Models\Store::where('user_id', auth()->id())->first();

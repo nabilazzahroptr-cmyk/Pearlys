@@ -47,17 +47,14 @@ Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(functi
     // Halaman Profil Customer (menampilkan ringkasan pesanan, keranjang, alamat, & voucher real dari database)
     Route::get('/profil', function () {
         $user = auth()->user();
-        // Hanya menghitung pesanan & keranjang produk real (yang sudah memiliki foto upload seller)
+        // Menghitung seluruh pesanan & keranjang milik akun customer yang sedang login
         $orders = \App\Models\Order::with('items.product')
             ->where('user_id', $user->id)
-            ->get()
-            ->filter(fn ($order) => $order->items->contains(fn ($item) => !empty($item->product?->image)));
+            ->get();
         $countDiproses = $orders->whereIn('status', ['pending_payment', 'processing', 'ready_to_ship'])->count();
         $countDikirim = $orders->where('status', 'shipped')->count();
         $countSelesai = $orders->where('status', 'completed')->count();
-        $cartCount = \App\Models\Cart::where('user_id', $user->id)
-            ->whereHas('product', fn ($q) => $q->whereNotNull('image')->where('image', '!=', ''))
-            ->sum('quantity');
+        $cartCount = \App\Models\Cart::where('user_id', $user->id)->sum('quantity');
         $defaultAddress = \App\Models\Address::where('user_id', $user->id)->orderByDesc('is_default')->first();
         $vouchers = \App\Models\Voucher::where('is_active', true)->whereDate('end_date', '>=', now())->latest()->get();
         $claimedIds = \App\Models\UserVoucher::where('user_id', $user->id)->pluck('voucher_id')->toArray();
@@ -245,8 +242,8 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::delete('/blog/{id}', [SuperAdminController::class, 'deleteBlog'])->name('blogs.delete');
     Route::post('/blog/{id}/toggle', [SuperAdminController::class, 'toggleBlog'])->name('blogs.toggle');
 
-    // Pengaduan & Peringatan
-    Route::get('/pengaduan', [SuperAdminController::class, 'complaints'])->name('complaints');
+    // Bantuan Customer & Peringatan (alias /pengaduan dialihkan otomatis ke Bantuan Customer)
+    Route::redirect('/pengaduan', '/superadmin/bantuan')->name('complaints');
     Route::post('/pengaduan/{id}/balas', [SuperAdminController::class, 'replyComplaint'])->name('complaints.reply');
     Route::post('/peringatan', [SuperAdminController::class, 'sendWarning'])->name('warnings.store');
     Route::post('/peringatan/{id}/tinjau', [SuperAdminController::class, 'reviewWarning'])->name('warnings.review');

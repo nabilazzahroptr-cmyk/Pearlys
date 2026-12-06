@@ -1,5 +1,5 @@
 @extends('layouts.superadmin')
-@section('page_title', 'Bantuan dari Customer')
+@section('page_title', 'Pusat Bantuan')
 @section('page_subtitle', 'Daftar pertanyaan dan permintaan bantuan customer yang perlu ditanggapi Super Admin')
 
 @section('header_actions')

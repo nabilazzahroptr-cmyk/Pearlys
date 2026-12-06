@@ -222,8 +222,9 @@ class CustomerController extends Controller
                     'tax_amount' => $taxAmount,
                     'total_amount' => $totalAmount,
                     'payment_method' => $request->payment_method,
-                    'payment_status' => 'unpaid',
-                    'status' => 'pending_payment',
+                    'payment_status' => 'paid',
+                    'status' => 'processing',
+                    'paid_at' => now(),
                 ]);
 
                 $storeOwnerId = Store::find($storeId)->user_id;
@@ -261,14 +262,14 @@ class CustomerController extends Controller
                     }
                 }
 
-                AppNotification::send($storeOwnerId, 'Pesanan Baru Masuk!', "Pesanan {$order->order_number} menunggu pembayaran customer.", 'order', route('reseller.orders'));
-                AppNotification::send(Auth::id(), 'Pesanan Dibuat', "Pesanan {$order->order_number} berhasil dibuat. Silakan selesaikan pembayaran.", 'order', route('customer.orders'));
+                AppNotification::send($storeOwnerId, 'Pesanan Baru Masuk (Lunas)!', "Pesanan {$order->order_number} telah LUNAS via {$request->payment_method}. Segera proses & kemas pesanan.", 'order', route('reseller.orders'));
+                AppNotification::send(Auth::id(), 'Pembayaran Berhasil', "Pesanan {$order->order_number} telah LUNAS dan diteruskan ke penjual untuk diproses.", 'order', route('customer.orders'));
             }
 
             Cart::where('user_id', Auth::id())->delete();
         });
 
-        return redirect()->route('customer.orders')->with('success', 'Checkout berhasil! Silakan klik "Bayar Sekarang" pada pesanan Anda.');
+        return redirect()->route('customer.orders')->with('success', 'Pembayaran berhasil! Pesanan Anda langsung masuk ke Pesanan Saya dan diteruskan ke penjual.');
     }
 
     public function addresses()

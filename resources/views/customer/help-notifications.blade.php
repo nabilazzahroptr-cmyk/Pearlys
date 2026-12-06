@@ -9,23 +9,11 @@
 @php
 /*
 |--------------------------------------------------------------------------
-| FILTER TOKO REAL RESELLER (MENYEMBUNYIKAN TOKO DUMMY BAWAAN DATABASE)
+| DATA TOKO & PESANAN MILIK CUSTOMER (LANGSUNG DARI DATABASE)
 |--------------------------------------------------------------------------
-| Hanya menampilkan toko seller yang benar-benar sudah memposting produk
-| beserta fotonya. Jika belum ada seller yang mendaftar & upload produk,
-| pilihan Nama Toko otomatis kosong agar datanya 100% real.
 */
-$realStores = $stores->filter(function ($store) {
-return \App\Models\Product::where('store_id', $store->id)
-->whereNotNull('image')
-->where('image', '!=', '')
-->exists();
-});
-
-// Hanya menampilkan pesanan real (yang berisi produk dengan foto upload seller)
-$realOrders = $orders->filter(function ($order) {
-return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')->where('image', '!=', ''))->exists();
-});
+$realStores = $stores;
+$realOrders = $orders;
 @endphp
 
 <!--
