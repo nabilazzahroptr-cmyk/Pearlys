@@ -102,8 +102,8 @@
                     <label class="block text-xs font-bold text-[#3A050C] mb-1.5">Email Super Admin</label>
                     <div class="relative">
                         <i class="fa-regular fa-user absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
-                        <input type="email" name="email" value="{{ old('email', 'admin@pearlys.com') }}" required
-                               placeholder="admin@pearlys.com"
+                        <input type="email" name="email" value="{{ old('email') }}" required
+                               placeholder="nama@email.com"
                                class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl pl-11 pr-4 py-3 text-sm text-stone-800 focus:outline-none focus:border-[#6D0F1B] transition">
                     </div>
                 </div>
@@ -127,11 +127,6 @@
                     Login ke Dashboard Super Admin <i class="fa-solid fa-arrow-right ml-1.5"></i>
                 </button>
             </form>
-
-            <div class="mt-6 pt-4 border-t border-[#F4EAE1] text-[11px] text-stone-400 flex justify-between">
-                <span>Demo: <code class="text-[#6D0F1B]">admin@pearlys.com</code></span>
-                <span>Pass: <code class="text-[#6D0F1B]">password</code></span>
-            </div>
         </div>
     </section>
 

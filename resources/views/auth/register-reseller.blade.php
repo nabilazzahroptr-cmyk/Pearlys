@@ -409,20 +409,37 @@
                              x-ref="pane2">
                             <div class="grid sm:grid-cols-2 gap-3 text-xs swipe-item">
                                 <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl p-3">
-                                    <label class="block font-bold text-[#6D0F1B] mb-1.5"><i class="fa-regular fa-id-card mr-1"></i>Foto KTP Pemilik</label>
-                                    <input type="file" name="ktp_photo" class="w-full text-[11px] text-stone-500">
+                                    <label class="block font-bold text-[#6D0F1B] mb-1.5">
+                                        <i class="fa-regular fa-id-card mr-1"></i>Foto KTP Pemilik <span class="text-red-600">*</span>
+                                    </label>
+                                    <input type="file" name="ktp_photo" accept="image/*" @required(!($existingStore?->ktp_photo)) class="w-full text-[11px] text-stone-500">
+                                    @if($existingStore?->ktp_photo)
+                                        <div class="text-[10px] text-emerald-700 font-semibold mt-1">✓ Dokumen sebelumnya tersimpan (opsional ganti)</div>
+                                    @endif
                                 </div>
                                 <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl p-3">
-                                    <label class="block font-bold text-[#6D0F1B] mb-1.5"><i class="fa-solid fa-store mr-1"></i>Foto Tempat Usaha</label>
-                                    <input type="file" name="store_photo" class="w-full text-[11px] text-stone-500">
+                                    <label class="block font-bold text-[#6D0F1B] mb-1.5">
+                                        <i class="fa-solid fa-store mr-1"></i>Foto Tempat Usaha <span class="text-red-600">*</span>
+                                    </label>
+                                    <input type="file" name="store_photo" accept="image/*" @required(!($existingStore?->store_photo)) class="w-full text-[11px] text-stone-500">
+                                    @if($existingStore?->store_photo)
+                                        <div class="text-[10px] text-emerald-700 font-semibold mt-1">✓ Dokumen sebelumnya tersimpan (opsional ganti)</div>
+                                    @endif
                                 </div>
                                 <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl p-3">
-                                    <label class="block font-bold text-[#6D0F1B] mb-1.5"><i class="fa-regular fa-file-lines mr-1"></i>Identitas Usaha (NIB)</label>
-                                    <input type="file" name="business_doc" class="w-full text-[11px] text-stone-500">
+                                    <label class="block font-bold text-[#6D0F1B] mb-1.5">
+                                        <i class="fa-regular fa-file-lines mr-1"></i>Identitas Usaha (NIB) <span class="text-red-600">*</span>
+                                    </label>
+                                    <input type="file" name="business_doc" accept=".jpg,.jpeg,.png,.pdf" @required(!($existingStore?->business_doc)) class="w-full text-[11px] text-stone-500">
+                                    @if($existingStore?->business_doc)
+                                        <div class="text-[10px] text-emerald-700 font-semibold mt-1">✓ Dokumen sebelumnya tersimpan (opsional ganti)</div>
+                                    @endif
                                 </div>
                                 <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl p-3">
-                                    <label class="block font-bold text-[#6D0F1B] mb-1.5"><i class="fa-solid fa-paperclip mr-1"></i>Dokumen Lainnya</label>
-                                    <input type="file" name="other_doc" class="w-full text-[11px] text-stone-500">
+                                    <label class="block font-bold text-[#6D0F1B] mb-1.5">
+                                        <i class="fa-solid fa-paperclip mr-1"></i>Dokumen Lainnya <span class="text-stone-400 font-normal">(Opsional)</span>
+                                    </label>
+                                    <input type="file" name="other_doc" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-[11px] text-stone-500">
                                 </div>
                             </div>
 
