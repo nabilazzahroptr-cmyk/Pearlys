@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Support\Str;
 use App\Models\{
-    Category, Product, Store, Cart, Wishlist, Address, Voucher, UserVoucher,
+    Category, ProductCategory, Product, Store, Cart, Wishlist, Address, Voucher, UserVoucher,
     Order, OrderItem, Review, OrderClaim, Complaint, Blog, AppNotification, MarketplaceSetting, User
 };
 
@@ -14,23 +14,31 @@ class CustomerController extends Controller
 {
     public function home(Request $request)
     {
+        // Kategori Umum Produk dari Super Admin (Gelang, Kalung, Cincin, Anting, dll.)
         $categories = Category::where('is_active', true)
+            ->where('type', 'general')
             ->where('show_in_catalog', true)
             ->withCount('products')
+            ->orderBy('name')
             ->get();
 
         $stores = Store::where('status', 'approved')->withCount('products')->take(8)->get();
 
-        $query = Product::with(['store', 'category'])
+        $query = Product::with(['store', 'productCategory', 'category'])
             ->where('is_active', true)
             ->whereHas('store', fn($q) => $q->where('status', 'approved'));
 
         if ($request->filled('q')) {
             $q = $request->q;
-            $query->where(fn($sub) => $sub->where('name', 'like', "%$q%")->orWhere('material', 'like', "%$q%"));
+            $query->where(fn($sub) => $sub->where('name', 'like', "%$q%")
+                ->orWhere('material', 'like', "%$q%")
+                ->orWhereHas('productCategory', fn($pc) => $pc->where('name', 'like', "%$q%")));
         }
         if ($request->filled('category')) {
             $query->where('category_id', $request->category);
+        }
+        if ($request->filled('store_category')) {
+            $query->where('product_category_id', $request->store_category);
         }
         if ($request->filled('material')) {
             $query->where('material', 'like', '%' . $request->material . '%');
@@ -51,10 +59,14 @@ class CustomerController extends Controller
 
     public function productDetail(string $slug)
     {
-        $product = Product::with(['store', 'category', 'reviews.user'])
+        $product = Product::with(['store', 'productCategory', 'category', 'reviews.user'])
             ->where('slug', $slug)->firstOrFail();
-        $related = Product::where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)->where('is_active', true)->take(4)->get();
+
+        $related = Product::where('id', '!=', $product->id)
+            ->where('is_active', true)
+            ->when($product->product_category_id, fn($q) => $q->where('product_category_id', $product->product_category_id))
+            ->when(!$product->product_category_id && $product->category_id, fn($q) => $q->where('category_id', $product->category_id))
+            ->take(4)->get();
         $isWishlisted = Auth::check() && Wishlist::where('user_id', Auth::id())->where('product_id', $product->id)->exists();
 
         return view('customer.product-detail', compact('product', 'related', 'isWishlisted'));
@@ -214,6 +226,8 @@ class CustomerController extends Controller
                     'status' => 'pending_payment',
                 ]);
 
+                $storeOwnerId = Store::find($storeId)->user_id;
+
                 foreach ($items as $cartItem) {
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -224,9 +238,29 @@ class CustomerController extends Controller
                         'subtotal' => $cartItem->product->price * $cartItem->quantity,
                     ]);
                     $cartItem->product->decrement('stock', $cartItem->quantity);
+                    $cartItem->product->refresh();
+
+                    // Notifikasi otomatis ke reseller jika stok mencapai atau di bawah batas stok menipis
+                    $threshold = $cartItem->product->low_stock_threshold ?? 5;
+                    if ($cartItem->product->stock <= 0) {
+                        AppNotification::send(
+                            $storeOwnerId,
+                            'Stok Produk Habis! — ' . $cartItem->product->name,
+                            "Stok produk \"{$cartItem->product->name}\" telah habis (0 pcs). Segera lakukan penambahan stok.",
+                            'stock_alert',
+                            route('reseller.products', ['card' => 'out_of_stock'])
+                        );
+                    } elseif ($cartItem->product->stock <= $threshold) {
+                        AppNotification::send(
+                            $storeOwnerId,
+                            'Stok Menipis! — ' . $cartItem->product->name,
+                            "Stok produk \"{$cartItem->product->name}\" tersisa {$cartItem->product->stock} pcs (batas peringatan: ≤ {$threshold} pcs).",
+                            'stock_alert',
+                            route('reseller.products', ['card' => 'low_stock'])
+                        );
+                    }
                 }
 
-                $storeOwnerId = Store::find($storeId)->user_id;
                 AppNotification::send($storeOwnerId, 'Pesanan Baru Masuk!', "Pesanan {$order->order_number} menunggu pembayaran customer.", 'order', route('reseller.orders'));
                 AppNotification::send(Auth::id(), 'Pesanan Dibuat', "Pesanan {$order->order_number} berhasil dibuat. Silakan selesaikan pembayaran.", 'order', route('customer.orders'));
             }
@@ -246,48 +280,71 @@ class CustomerController extends Controller
     public function storeAddress(Request $request)
     {
         $data = $request->validate([
-            'recipient_name' => 'required|string',
-            'phone' => 'required|string',
-            'province' => 'required|string',
-            'city' => 'required|string',
-            'district' => 'required|string',
-            'village' => 'required|string',
-            'landmark' => 'nullable|string',
-            'house_number' => 'nullable|string',
-            'postal_code' => 'required|string',
+            'recipient_name' => 'required|string|max:120',
+            'phone'          => 'required|string|max:25',
+            'province'       => 'required|string|max:120',
+            'city'           => 'required|string|max:120',
+            'district'       => 'required|string|max:120',
+            'village'        => 'required|string|max:120',
+            'landmark'       => 'nullable|string|max:255',
+            'house_number'   => 'nullable|string|max:80',
+            'postal_code'    => 'required|string|max:20',
+            'latitude'       => 'nullable|numeric',
+            'longitude'      => 'nullable|numeric',
         ]);
         $data['user_id'] = Auth::id();
         $data['is_default'] = $request->boolean('is_default') || Address::where('user_id', Auth::id())->count() === 0;
-        if ($data['is_default']) Address::where('user_id', Auth::id())->update(['is_default' => false]);
+        if ($data['is_default']) {
+            Address::where('user_id', Auth::id())->update(['is_default' => false]);
+        }
         Address::create($data);
-        return back()->with('success', 'Alamat pengiriman ditambahkan.');
+        return back()->with('success', 'Alamat pengiriman berhasil ditambahkan.');
     }
 
     public function updateAddress(Request $request, int $id)
     {
         $address = Address::where('user_id', Auth::id())->findOrFail($id);
         $data = $request->validate([
-            'recipient_name' => 'required|string',
-            'phone' => 'required|string',
-            'province' => 'required|string',
-            'city' => 'required|string',
-            'district' => 'required|string',
-            'village' => 'required|string',
-            'landmark' => 'nullable|string',
-            'house_number' => 'nullable|string',
-            'postal_code' => 'required|string',
+            'recipient_name' => 'required|string|max:120',
+            'phone'          => 'required|string|max:25',
+            'province'       => 'required|string|max:120',
+            'city'           => 'required|string|max:120',
+            'district'       => 'required|string|max:120',
+            'village'        => 'required|string|max:120',
+            'landmark'       => 'nullable|string|max:255',
+            'house_number'   => 'nullable|string|max:80',
+            'postal_code'    => 'required|string|max:20',
+            'latitude'       => 'nullable|numeric',
+            'longitude'      => 'nullable|numeric',
         ]);
         if ($request->boolean('is_default')) {
             Address::where('user_id', Auth::id())->update(['is_default' => false]);
             $data['is_default'] = true;
         }
         $address->update($data);
-        return back()->with('success', 'Alamat pengiriman diperbarui.');
+        return back()->with('success', 'Alamat pengiriman berhasil diperbarui.');
+    }
+
+    public function setDefaultAddress(int $id)
+    {
+        $address = Address::where('user_id', Auth::id())->findOrFail($id);
+        Address::where('user_id', Auth::id())->update(['is_default' => false]);
+        $address->update(['is_default' => true]);
+        return back()->with('success', "Alamat \"{$address->recipient_name}\" kini dijadikan Alamat Utama.");
     }
 
     public function deleteAddress(int $id)
     {
-        Address::where('user_id', Auth::id())->findOrFail($id)->delete();
+        $address = Address::where('user_id', Auth::id())->findOrFail($id);
+        $wasDefault = (bool) $address->is_default;
+        $address->delete();
+
+        if ($wasDefault) {
+            $next = Address::where('user_id', Auth::id())->latest()->first();
+            if ($next) {
+                $next->update(['is_default' => true]);
+            }
+        }
         return back()->with('success', 'Alamat pengiriman dihapus.');
     }
 

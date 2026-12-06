@@ -31,7 +31,7 @@
                 <i class="fa-solid fa-chart-line w-4 text-[#C9A24B]"></i> Dashboard & Notifikasi
             </a>
             <a href="{{ route('superadmin.umkm') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('superadmin.umkm') ? 'bg-[#6D0F1B] text-white font-semibold shadow' : 'hover:bg-white/10' }}">
-                <i class="fa-solid fa-store w-4 text-[#C9A24B]"></i> Verifikasi & Kelola UMKM
+                <i class="fa-solid fa-store w-4 text-[#C9A24B]"></i> Verifikasi & Kelola Reseller
             </a>
             <a href="{{ route('superadmin.catalog') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl {{ request()->routeIs('superadmin.catalog') ? 'bg-[#6D0F1B] text-white font-semibold shadow' : 'hover:bg-white/10' }}">
                 <i class="fa-solid fa-layer-group w-4 text-[#C9A24B]"></i> Kategori & Blog

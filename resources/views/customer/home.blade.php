@@ -23,7 +23,7 @@
     $showPromoBanner = ($cms['promo_active'] ?? '0') === '1'
         && (!empty($cms['promo_title']) || !empty($cms['promo_description']));
 
-    // Produk Terbaru 100% dari database (hasil upload Seller UMKM terverifikasi)
+    // Produk Terbaru 100% dari database (hasil upload Seller terverifikasi)
     $latestProducts = $products->getCollection();
 
     // Produk Terlaris Dinamis (berdasarkan jumlah terjual nyata di database)
@@ -72,7 +72,7 @@
                 <a href="{{ route('reseller.register') }}"
                     class="inline-flex items-center gap-2 border border-[#C9A24B]/60 hover:bg-white/10 text-white px-6 py-2.5 rounded-full text-xs font-semibold transition">
                     <i class="fa-solid fa-store text-[11px] text-[#DFBC72]"></i>
-                    <span>Buka Toko UMKM</span>
+                    <span>Buka Toko Reseller</span>
                 </a>
             </div>
 
@@ -116,7 +116,7 @@
             </a>
             <a href="{{ route('reseller.register') }}" class="inline-flex items-center gap-2 border border-[#C9A24B]/60 hover:bg-white/10 text-white px-6 py-2.5 rounded-full text-xs font-semibold transition">
                 <i class="fa-solid fa-store text-[11px] text-[#DFBC72]"></i>
-                <span>Buka Toko UMKM</span>
+                <span>Buka Toko Reseller</span>
             </a>
         </div>
     </section>
@@ -187,20 +187,20 @@
             <div class="w-12 h-12 mx-auto rounded-full bg-[#F4E9E3] text-[#680B16] flex items-center justify-center text-lg mb-3">
                 <i class="fa-solid fa-shapes"></i>
             </div>
-            <p class="font-bold text-sm text-[#231012]">Belum Ada Kategori Produk</p>
-            <p class="text-xs text-[#8C7A75] mt-1">Kategori akan tampil otomatis di sini setelah ditambahkan oleh Super Admin.</p>
+            <p class="font-bold text-sm text-[#231012]">Belum Ada Kategori Umum</p>
+            <p class="text-xs text-[#8C7A75] mt-1">Kategori produk umum akan tampil otomatis di sini setelah ditambahkan oleh Super Admin.</p>
         </div>
         @endif
     </section>
 
 
     {{-- =====================================================================
-         4. PRODUK TERBARU DARI SELLER UMKM (100% DATABASE)
+         4. PRODUK TERBARU DARI SELLER (100% DATABASE)
     ===================================================================== --}}
     <section id="katalog">
         <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
             <div>
-                <div class="text-[10px] font-bold tracking-[0.2em] text-[#9E424F] uppercase">ETALASE SELLER UMKM</div>
+                <div class="text-[10px] font-bold tracking-[0.2em] text-[#9E424F] uppercase">ETALASE SELLER</div>
                 <h2 class="text-xl md:text-2xl font-extrabold text-[#2A1517] mt-0.5">Produk Terbaru</h2>
             </div>
 
@@ -230,16 +230,6 @@
                     <span class="absolute top-2.5 left-2.5 bg-[#C9A24B] text-[#35050B] text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">
                         {{ $p->stock > 0 ? 'Produk Baru' : 'Stok Habis' }}
                     </span>
-
-                    @auth
-                    <form action="{{ route('customer.wishlist.toggle', $p->id) }}" method="POST" class="absolute top-2.5 right-2.5">
-                        @csrf
-                        <button type="submit" aria-label="Simpan ke Wishlist"
-                            class="w-7 h-7 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center transition cursor-pointer {{ in_array($p->id, $wishlistIds) ? 'text-[#640D14]' : 'text-stone-400' }}">
-                            <i class="fa-solid fa-heart text-xs"></i>
-                        </button>
-                    </form>
-                    @endauth
                 </div>
 
                 <div class="pt-3.5 flex-1 flex flex-col">
@@ -257,7 +247,7 @@
                     </a>
 
                     <div class="text-[11px] text-[#8C7A75] mt-1 truncate">
-                        {{ $p->category->name ?? '-' }} • {{ $p->material }}
+                        {{ $p->display_category_name }} • {{ $p->material }}
                     </div>
 
                     <div class="flex items-center justify-between mt-3 mb-4">
@@ -299,13 +289,13 @@
                 Belum Ada Produk yang Diunggah Seller
             </h3>
             <p class="text-xs sm:text-sm text-[#6E5C57] mt-1.5 max-w-md mx-auto leading-relaxed">
-                Produk perhiasan akan tampil otomatis di sini begitu mitra UMKM mendaftarkan produk di Dashboard Reseller.
+                Produk perhiasan akan tampil otomatis di sini begitu mitra Reseller mendaftarkan produk di Dashboard Reseller.
             </p>
             <div class="mt-6">
                 <a href="{{ route('reseller.register') }}"
                     class="inline-flex items-center gap-2 bg-[#680B16] hover:bg-[#4F0811] text-white text-xs font-bold px-6 py-2.5 rounded-full shadow-md transition">
                     <i class="fa-solid fa-plus text-[11px]"></i>
-                    <span>Daftar &amp; Upload Produk UMKM</span>
+                    <span>Daftar &amp; Upload Produk</span>
                 </a>
             </div>
         </div>

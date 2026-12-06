@@ -73,7 +73,7 @@ $relatedProducts = \App\Models\Product::with('store')
             <a href="{{ route('home') }}" class="hover:text-[#680B16] transition">Beranda</a>
             <span>/</span>
             <a href="{{ route('products.index', ['category' => $product->category_id]) }}" class="hover:text-[#680B16] transition">
-                {{ $categoryLabel($product->category->name) }}
+                {{ $product->display_category_name }}
             </a>
             <span>/</span>
             <span class="text-[#231012] font-bold">{{ $product->name }}</span>
@@ -126,7 +126,7 @@ $relatedProducts = \App\Models\Product::with('store')
                     </span>
                     @else
                     <span class="inline-block bg-[#C8A14B] text-[#2A1517] text-[10px] font-bold px-3 py-1 rounded-full">
-                        Produk UMKM
+                        Produk Reseller
                     </span>
                     @endif
 
@@ -356,12 +356,12 @@ $relatedProducts = \App\Models\Product::with('store')
                     </h2>
                     <span class="inline-flex items-center gap-1 bg-[#C8A14B] text-[#2A1517] text-[10px] font-bold px-3 py-0.5 rounded-full">
                         <i class="fa-solid fa-circle-check text-[9px]"></i>
-                        UMKM Terverifikasi
+                        Reseller Terverifikasi
                     </span>
                 </div>
 
                 <p class="text-xs text-[#EBDAD0]/85 mt-2 max-w-2xl leading-relaxed">
-                    {{ $product->store->description ?? 'Pengrajin perhiasan mutiara air tawar dan aksesoris wanita buatan tangan dari UMKM terverifikasi. Setiap koleksi dirangkai dengan sentuhan klasik modern dan berlapis emas 18K.' }}
+                    {{ $product->store->description ?? 'Pengrajin perhiasan mutiara air tawar dan aksesoris wanita buatan tangan dari reseller terverifikasi. Setiap koleksi dirangkai dengan sentuhan klasik modern dan berlapis emas 18K.' }}
                 </p>
 
                 <div class="flex flex-wrap items-center gap-5 mt-3 text-[11px] text-[#EBDAD0]/90">

@@ -85,7 +85,10 @@ class AuthController extends Controller
         $existingStore = Auth::check()
             ? Store::where('user_id', Auth::id())->first()
             : null;
-        $categories = \App\Models\Category::where('is_active', true)->orderBy('name')->get();
+        $categories = \App\Models\Category::where('is_active', true)->where('type', 'store')->orderBy('name')->get();
+        if ($categories->isEmpty()) {
+            $categories = \App\Models\Category::where('is_active', true)->orderBy('name')->get();
+        }
 
         return view('auth.register-reseller', compact('existingStore', 'categories'));
     }
@@ -166,7 +169,7 @@ class AuthController extends Controller
         foreach (User::where('role', 'superadmin')->get() as $admin) {
             AppNotification::send(
                 $admin->id,
-                'Pendaftaran / Pembaruan UMKM',
+                'Pendaftaran / Pembaruan Reseller',
                 "Toko {$data['store_name']} ({$data['business_name']}) menunggu verifikasi.",
                 'umkm',
                 route('superadmin.umkm')

@@ -96,7 +96,7 @@
                     <div>
                         <label class="block font-bold text-[#640D19] mb-1">Badge Pill Emas</label>
                         <input type="text" name="hero_badge" value="{{ old('hero_badge', $cms['hero_badge'] ?? '') }}"
-                               placeholder="Contoh: Marketplace Perhiasan UMKM Terverifikasi"
+                               placeholder="Contoh: Marketplace Perhiasan Terverifikasi"
                                class="w-full bg-[#FAF6F1] border border-[#EAE0D5] focus:border-[#640D19] rounded-xl px-4 py-2.5 focus:outline-none">
                     </div>
 
@@ -108,7 +108,7 @@
 
                     <div>
                         <label class="block font-bold text-[#640D19] mb-1">Deskripsi Singkat Hero</label>
-                        <textarea name="hero_description" rows="3" placeholder="Contoh: Temukan perhiasan mutiara air tawar dan lapisan emas 18K langsung dari pengrajin UMKM pilihan Indonesia..."
+                        <textarea name="hero_description" rows="3" placeholder="Contoh: Temukan perhiasan mutiara air tawar dan lapisan emas 18K langsung dari pengrajin pilihan Indonesia..."
                                   class="w-full bg-[#FAF6F1] border border-[#EAE0D5] focus:border-[#640D19] rounded-xl px-4 py-2.5 focus:outline-none">{{ old('hero_description', $cms['hero_description'] ?? '') }}</textarea>
                     </div>
                 </div>
@@ -152,7 +152,7 @@
                         <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-2xl p-4 space-y-2.5">
                             <div class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Poin {{ $i }}</div>
                             <input type="text" name="hero_stat{{ $i }}_title" value="{{ old('hero_stat'.$i.'_title', $cms['hero_stat'.$i.'_title'] ?? '') }}"
-                                   placeholder="{{ $i === 1 ? 'Contoh: 100% Asli' : ($i === 2 ? 'Contoh: UMKM Kurasi' : 'Contoh: Transaksi Aman') }}"
+                                   placeholder="{{ $i === 1 ? 'Contoh: 100% Asli' : ($i === 2 ? 'Contoh: Seller Kurasi' : 'Contoh: Transaksi Aman') }}"
                                    class="w-full bg-white border border-[#EAE0D5] rounded-xl px-3 py-2 focus:outline-none focus:border-[#640D19]">
                             <input type="text" name="hero_stat{{ $i }}_sub" value="{{ old('hero_stat'.$i.'_sub', $cms['hero_stat'.$i.'_sub'] ?? '') }}"
                                    placeholder="{{ $i === 1 ? 'Contoh: Sertifikat Keaslian' : ($i === 2 ? 'Contoh: Seller Terverifikasi' : 'Contoh: Asuransi Pengiriman') }}"
@@ -199,7 +199,7 @@
                 </div>
                 <div class="md:col-span-2">
                     <label class="block font-bold text-[#640D19] mb-1">Deskripsi Banner Promo</label>
-                    <textarea name="promo_description" rows="3" placeholder="Contoh: Gunakan kode voucher saat checkout untuk pembelian perhiasan UMKM terverifikasi minimal Rp 400.000."
+                    <textarea name="promo_description" rows="3" placeholder="Contoh: Gunakan kode voucher saat checkout untuk pembelian perhiasan terverifikasi minimal Rp 400.000."
                               class="w-full bg-[#FAF6F1] border border-[#EAE0D5] focus:border-[#640D19] rounded-xl px-4 py-2.5 focus:outline-none">{{ old('promo_description', $cms['promo_description'] ?? '') }}</textarea>
                 </div>
             </div>

@@ -7,7 +7,7 @@
     // PERSIAPAN DATA NYATA PENGATURAN TOKO & VOUCHER (AMAN UNTUK JSON/ALPINE)
     // =========================================================================
     $registrationYear = optional($store->created_at)->format('Y') ?? date('Y');
-    $registrationCode = '#UMKM-' . $registrationYear . '-' . str_pad($store->id, 3, '0', STR_PAD_LEFT);
+    $registrationCode = '#RSL-' . $registrationYear . '-' . str_pad($store->id, 3, '0', STR_PAD_LEFT);
 
     $storeStatusText = match($store->status ?? 'approved') {
         'approved' => 'Aktif & Terverifikasi',
@@ -79,7 +79,7 @@
             <form action="{{ route('reseller.store.description') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
                 @csrf
 
-                {{-- HEADER FOTO PROFIL TOKO & ID REGISTRASI UMKM --}}
+                {{-- HEADER FOTO PROFIL TOKO & ID REGISTRASI Reseller --}}
                 <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#EFE5DC]">
                     <div class="flex items-center gap-4">
                         <div class="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-[#FAF6F1] border border-[#EAE0D5] overflow-hidden shrink-0 flex items-center justify-center font-extrabold text-xl text-[#640D19]">
@@ -92,7 +92,7 @@
                         </div>
                         <div class="space-y-1">
                             <h2 class="font-extrabold text-[17px] leading-tight text-[#1E1415]">{{ $store->store_name }}</h2>
-                            <div class="text-[11px] font-medium text-[#8E7C74]">ID Registrasi UMKM: {{ $registrationCode }}</div>
+                            <div class="text-[11px] font-medium text-[#8E7C74]">ID Registrasi Reseller: {{ $registrationCode }}</div>
                             <div class="pt-1 flex flex-wrap items-center gap-2">
                                 <label class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white border border-[#C9BEB7] hover:border-[#640D19] hover:text-[#640D19] text-[#3A2825] text-[11px] font-semibold cursor-pointer transition">
                                     <span>Ubah foto profil Toko</span>
@@ -166,7 +166,7 @@
                                 @click="changeModal = true"
                                 class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#8E7C74] hover:text-[#640D19] transition">
                             <i class="fa-solid fa-file-signature"></i>
-                            <span>Ajukan Perubahan Identitas UMKM</span>
+                            <span>Ajukan Perubahan Identitas Toko</span>
                         </button>
                         <button type="submit"
                                 class="px-7 py-2.5 rounded-full bg-[#640D19] hover:bg-[#4A0811] text-white text-xs font-bold shadow-[0_6px_16px_rgba(100,13,25,0.22)] transition">

@@ -1,5 +1,5 @@
 @extends('layouts.customer')
-@section('title', 'Daftar Reseller UMKM — Pearlys')
+@section('title', 'Daftar Reseller — Pearlys')
 
 @section('content')
 <style>
@@ -42,7 +42,7 @@
                                 Disetujui Super Admin · Toko Aktif
                             </span>
                             <h1 class="text-2xl md:text-[28px] font-extrabold text-[#2B0A0F] mt-1.5 leading-tight">
-                                Selamat! Toko UMKM Anda Sudah Aktif
+                                Selamat! Toko Reseller Anda Sudah Aktif
                             </h1>
                         </div>
                     </div>
@@ -186,7 +186,7 @@
                                 {{ $existingStore->status === 'revision' ? 'Perlu Perbaikan Dokumen' : ($existingStore->status === 'inactive' ? 'Toko Dinonaktifkan Sementara' : 'Pendaftaran Ditolak Super Admin') }}
                             </span>
                             <h1 class="text-2xl md:text-[26px] font-extrabold text-[#2B0A0F] mt-1.5 leading-tight">
-                                {{ $existingStore->status === 'revision' ? 'Mohon Perbaiki Data & Dokumen Toko Anda' : ($existingStore->status === 'inactive' ? 'Toko Anda Sedang Dinonaktifkan' : 'Pendaftaran Toko UMKM Ditolak') }}
+                                {{ $existingStore->status === 'revision' ? 'Mohon Perbaiki Data & Dokumen Toko Anda' : ($existingStore->status === 'inactive' ? 'Toko Anda Sedang Dinonaktifkan' : 'Pendaftaran Toko Reseller Ditolak') }}
                             </h1>
                         </div>
                     </div>
@@ -257,7 +257,7 @@
 
             <div class="text-center mb-6">
                 <h2 class="text-2xl font-extrabold text-[#6D0F1B]">
-                    {{ $existingStore ? 'Perbaiki & Ajukan Ulang Toko UMKM' : 'Daftar Reseller UMKM' }}
+                    {{ $existingStore ? 'Perbaiki & Ajukan Ulang Toko Reseller' : 'Daftar Reseller' }}
                 </h2>
                 <p class="text-xs text-stone-400 mt-1" x-text="subtitles[step]"></p>
             </div>
@@ -387,7 +387,7 @@
 
                             <div class="swipe-item">
                                 <label class="block text-xs font-bold text-[#6D0F1B] mb-1">Deskripsi Usaha</label>
-                                <textarea name="description" rows="2" required placeholder="Ceritakan produk perhiasan UMKM Anda..."
+                                <textarea name="description" rows="2" required placeholder="Ceritakan produk perhiasan Anda..."
                                           class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#6D0F1B]">{{ old('description', $existingStore->description ?? '') }}</textarea>
                             </div>
 
@@ -475,7 +475,7 @@ function resellerSwipe(initialStep) {
         showConf: false,
         startX: 0,
         subtitles: [
-            'Langkah 1 dari 3 — Lengkapi informasi pemilik akun UMKM.',
+            'Langkah 1 dari 3 — Lengkapi informasi pemilik akun Reseller.',
             'Langkah 2 dari 3 — Isi profil toko dan alamat usaha Anda.',
             'Langkah 3 dari 3 — Unggah dokumen pendukung untuk verifikasi.'
         ],

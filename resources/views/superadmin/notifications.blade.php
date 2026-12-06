@@ -1,11 +1,19 @@
 @extends('layouts.superadmin')
 @section('page_title', 'Pusat Notifikasi Platform')
-@section('page_subtitle', 'Pemberitahuan real-time pendaftaran UMKM, pengajuan produk, pengaduan, dan peringatan sistem')
+@section('page_subtitle', 'Pemberitahuan real-time pendaftaran reseller, penambahan produk, pengaduan, dan peringatan sistem')
 
 @section('header_actions')
+    @if($notifications->count() > 0)
+        <form action="{{ route('superadmin.notifications.clear') }}" method="POST" onsubmit="return confirm('Hapus seluruh notifikasi?')">
+            @csrf @method('DELETE')
+            <button class="px-4 py-2 rounded-full bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold shadow-sm transition cursor-pointer">
+                Hapus Semua
+            </button>
+        </form>
+    @endif
     <form action="{{ route('superadmin.notifications.read') }}" method="POST">
         @csrf
-        <button class="px-5 py-2 rounded-full bg-white border border-[#E5D7CA] hover:bg-[#FAF6F1] text-[#2B0A0F] text-xs font-bold shadow-sm transition">
+        <button class="px-5 py-2 rounded-full bg-white border border-[#E5D7CA] hover:bg-[#FAF6F1] text-[#2B0A0F] text-xs font-bold shadow-sm transition cursor-pointer">
             Tandai Semua Dibaca
         </button>
     </form>
@@ -16,10 +24,10 @@
     @forelse($notifications as $n)
         @php
             $style = match($n->type) {
-                'umkm'      => ['border-l-[#640D19]', 'fa-solid fa-shield-check text-[#640D19]', 'bg-[#640D19] text-white', 'Tinjau'],
-                'product'   => ['border-l-[#C9A24B]', 'fa-solid fa-box-open text-[#B48422]', 'bg-[#F7F1EB] text-[#640D19] border border-[#E5D7CA]', 'Moderasi'],
+                'umkm'                 => ['border-l-[#640D19]', 'fa-solid fa-shield-halved text-[#640D19]', 'bg-[#640D19] text-white', 'Tinjau'],
+                'product'              => ['border-l-[#C9A24B]', 'fa-solid fa-box-open text-[#B48422]', null, null],
                 'complaint', 'warning' => ['border-l-[#B91C1C]', 'fa-solid fa-triangle-exclamation text-[#B91C1C]', 'bg-[#B91C1C] text-white', 'Tangani'],
-                default     => ['border-l-stone-300', 'fa-solid fa-server text-stone-500', 'bg-[#F7F1EB] text-stone-700', 'Lihat'],
+                default                => ['border-l-stone-300', 'fa-solid fa-server text-stone-500', 'bg-[#F7F1EB] text-stone-700', 'Lihat'],
             };
         @endphp
 
@@ -39,11 +47,20 @@
 
             <div class="flex items-center gap-3 shrink-0 ml-auto">
                 <span class="text-[11px] text-stone-400">{{ $n->created_at->diffForHumans() }}</span>
-                @if($n->link)
+
+                {{-- Notif penambahan produk (type === 'product') ditampilkan TANPA tombol aksi --}}
+                @if($n->type !== 'product' && $n->link && $style[3])
                     <a href="{{ $n->link }}" class="px-4 py-1.5 rounded-full text-xs font-bold transition hover:opacity-90 {{ $style[2] }}">
                         {{ $style[3] }}
                     </a>
                 @endif
+
+                <form action="{{ route('superadmin.notifications.delete', $n->id) }}" method="POST">
+                    @csrf @method('DELETE')
+                    <button type="submit" title="Hapus notifikasi" class="w-7 h-7 rounded-full hover:bg-red-50 text-stone-400 hover:text-red-600 flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </form>
             </div>
         </div>
     @empty

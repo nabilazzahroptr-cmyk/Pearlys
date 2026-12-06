@@ -35,7 +35,7 @@
                 </div>
                 <div class="flex gap-4 text-xs pt-1">
                     @php $prefs = auth()->user()->notif_preferences ?? []; @endphp
-                    <label><input type="checkbox" name="notif_umkm" value="1" @checked($prefs['umkm'] ?? true)> Notif UMKM</label>
+                    <label><input type="checkbox" name="notif_umkm" value="1" @checked($prefs['umkm'] ?? true)> Notif Reseller</label>
                     <label><input type="checkbox" name="notif_complaint" value="1" @checked($prefs['complaint'] ?? true)> Notif Pengaduan</label>
                     <label><input type="checkbox" name="notif_voucher" value="1" @checked($prefs['voucher'] ?? true)> Notif Voucher</label>
                 </div>

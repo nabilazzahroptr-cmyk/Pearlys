@@ -9,7 +9,7 @@
 @php
 /*
 |--------------------------------------------------------------------------
-| FILTER TOKO REAL UMKM (MENYEMBUNYIKAN TOKO DUMMY BAWAAN DATABASE)
+| FILTER TOKO REAL RESELLER (MENYEMBUNYIKAN TOKO DUMMY BAWAAN DATABASE)
 |--------------------------------------------------------------------------
 | Hanya menampilkan toko seller yang benar-benar sudah memposting produk
 | beserta fotonya. Jika belum ada seller yang mendaftar & upload produk,

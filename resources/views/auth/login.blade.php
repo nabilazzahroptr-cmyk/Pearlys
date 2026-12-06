@@ -184,7 +184,7 @@
                     </form>
 
                     <div class="swipe-item text-center mt-5 text-xs text-stone-500">
-                        Ingin membuka toko UMKM perhiasan? <a href="{{ route('reseller.register') }}" class="text-[#6D0F1B] font-semibold hover:underline">Daftar Reseller</a>
+                        Ingin membuka toko perhiasan? <a href="{{ route('reseller.register') }}" class="text-[#6D0F1B] font-semibold hover:underline">Daftar Reseller</a>
                     </div>
                 </div>
 

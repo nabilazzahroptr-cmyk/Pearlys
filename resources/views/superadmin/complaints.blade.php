@@ -257,7 +257,7 @@
 
                 <div class="bg-[#FAF3E8] border border-[#EFE1BE] rounded-xl p-3 text-[11px] text-[#6B4E16] flex gap-2 items-start">
                     <i class="fa-solid fa-circle-info mt-0.5 text-[#A57A25]"></i>
-                    <span>Seller dapat mengirimkan klarifikasi dan bukti perbaikan langsung dari halaman <strong>Peringatan Super Admin</strong> di dashboard Seller UMKM.</span>
+                    <span>Seller dapat mengirimkan klarifikasi dan bukti perbaikan langsung dari halaman <strong>Peringatan Super Admin</strong> di dashboard Seller.</span>
                 </div>
 
                 <div class="flex justify-end gap-2.5 pt-2 border-t border-[#F4EAE1]">

@@ -236,7 +236,7 @@ $filterUrl = function (string $key, ?string $value) {
     <section class="mt-7">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @forelse($uploadedProducts as $p)
-            <!-- Kartu Produk Real Hasil Postingan Seller UMKM -->
+            <!-- Kartu Produk Real Hasil Postingan Seller -->
             <div class="group bg-white rounded-[20px] p-4 border border-[#F0E7DF] shadow-[0_8px_24px_rgba(58,5,12,0.07)] hover:shadow-[0_12px_30px_rgba(58,5,12,0.12)] transition-all duration-300 flex flex-col">
 
                 <!-- Kotak Foto Produk Asli dari Upload Seller (folder storage/) -->
@@ -262,21 +262,9 @@ $filterUrl = function (string $key, ?string $value) {
                         </span>
                         @else
                         <span class="absolute top-3 left-3 bg-[#C8A14B] text-[#2A1517] text-[10px] font-semibold px-3 py-1 rounded-full shadow-sm">
-                            Produk UMKM
+                            Produk Reseller
                         </span>
                         @endif
-
-                        <!-- Tombol Wishlist Hati (khusus customer yang sudah login) -->
-                        @auth
-                        <form action="{{ route('customer.wishlist.toggle', $p->id) }}" method="POST" class="absolute top-3 right-3">
-                            @csrf
-                            <button type="submit"
-                                aria-label="Simpan ke Wishlist"
-                                class="w-7 h-7 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center transition cursor-pointer {{ in_array($p->id, $wishlistIds ?? []) ? 'text-[#680B16]' : 'text-stone-400' }}">
-                                <i class="fa-solid fa-heart text-xs"></i>
-                            </button>
-                        </form>
-                        @endauth
                 </div>
 
                 <!-- Informasi Produk Real: Nama, Kategori, Toko Penjual, Harga, Rating, & Tombol Beli -->
@@ -287,9 +275,9 @@ $filterUrl = function (string $key, ?string $value) {
                         {{ $p->name }}
                     </a>
 
-                    <!-- Label Kategori & Nama Toko Seller UMKM -->
+                    <!-- Label Kategori & Nama Toko Seller -->
                     <div class="flex items-center justify-between gap-2 text-[11px] text-[#8E7D78] mt-1">
-                        <span>{{ $p->category->name ?? '-' }}</span>
+                        <span>{{ $p->display_category_name }}</span>
                         @if($p->store)
                         <a href="{{ route('store.profile', $p->store->id) }}"
                             class="inline-flex items-center gap-1 text-[#680B16] font-semibold hover:underline truncate max-w-[130px]"
@@ -353,12 +341,12 @@ $filterUrl = function (string $key, ?string $value) {
                 <!-- Pesan standar e-commerce jika belum ada seller yang memposting produk -->
                 <p class="font-bold text-base text-[#231012]">Belum Ada Produk yang Diposting Seller</p>
                 <p class="text-xs text-[#8E7D78] mt-1.5 max-w-md mx-auto leading-relaxed">
-                    Katalog perhiasan akan otomatis tampil di sini setelah Seller/UMKM memposting produk beserta fotonya.
+                    Katalog perhiasan akan otomatis tampil di sini setelah Seller/Reseller memposting produk beserta fotonya.
                 </p>
                 <a href="{{ route('reseller.register') }}"
                     class="mt-5 inline-flex items-center gap-2 bg-[#680B16] text-white text-xs font-semibold px-6 py-2.5 rounded-full hover:bg-[#4F0811] transition shadow-sm">
                     <i class="fa-solid fa-store text-[11px]"></i>
-                    <span>Daftar &amp; Upload Produk UMKM</span>
+                    <span>Daftar &amp; Upload Produk</span>
                 </a>
                 @endif
             </div>

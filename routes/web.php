@@ -107,6 +107,7 @@ Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(functi
     Route::get('/alamat', [CustomerController::class, 'addresses'])->name('addresses');
     Route::post('/alamat', [CustomerController::class, 'storeAddress'])->name('addresses.store');
     Route::put('/alamat/{id}', [CustomerController::class, 'updateAddress'])->name('addresses.update');
+    Route::post('/alamat/{id}/utama', [CustomerController::class, 'setDefaultAddress'])->name('addresses.default');
     Route::delete('/alamat/{id}', [CustomerController::class, 'deleteAddress'])->name('addresses.delete');
 
     // Pesanan, Bayar, Batalkan, Terima, Ulasan, Pengajuan Retur
@@ -158,12 +159,17 @@ Route::middleware(['auth', 'role:reseller'])->prefix('reseller')->name('reseller
     // Toko Saya (Etalase)
     Route::get('/toko-saya', [ResellerController::class, 'myStorePage'])->name('store');
 
-    // Kelola Produk
+    // Kelola Produk & Kategori Produk (dibuat khusus oleh Reseller)
     Route::get('/produk', [ResellerController::class, 'products'])->name('products');
     Route::post('/produk', [ResellerController::class, 'storeProduct'])->name('products.store');
     Route::put('/produk/{id}', [ResellerController::class, 'updateProduct'])->name('products.update');
     Route::post('/produk/{id}/toggle', [ResellerController::class, 'toggleProduct'])->name('products.toggle');
+    Route::post('/produk/{id}/stok', [ResellerController::class, 'adjustStock'])->name('products.stock');
     Route::delete('/produk/{id}', [ResellerController::class, 'deleteProduct'])->name('products.delete');
+
+    Route::post('/kategori-produk', [ResellerController::class, 'storeProductCategory'])->name('product_categories.store');
+    Route::put('/kategori-produk/{id}', [ResellerController::class, 'updateProductCategory'])->name('product_categories.update');
+    Route::delete('/kategori-produk/{id}', [ResellerController::class, 'deleteProductCategory'])->name('product_categories.delete');
 
     // Kelola Pesanan & Pengiriman
     Route::get('/pesanan', [ResellerController::class, 'orders'])->name('orders');

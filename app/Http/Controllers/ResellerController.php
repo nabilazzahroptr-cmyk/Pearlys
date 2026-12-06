@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, Hash, DB, Schema};
 use Illuminate\Support\Str;
 use App\Models\{
-    Product, Category, Order, OrderItem, Review, Voucher, Warning, AppNotification, User, StoreChangeRequest, BackupLog
+    Product, ProductCategory, Category, Order, OrderItem, Review, Voucher, Warning, AppNotification, User, StoreChangeRequest, BackupLog
 };
 
 class ResellerController extends Controller
@@ -37,10 +37,13 @@ class ResellerController extends Controller
             ->where('type', 'order')
             ->latest()->take(30)->get();
 
-        // Grafik Garis: 3 Produk dengan Penjualan Paling Banyak (6 Bulan Terakhir)
-        $top3Products = Product::where('store_id', $store->id)
+        // Semua produk yang dijual reseller (untuk grafik per produk & top 3 terlaris)
+        $storeProducts = Product::where('store_id', $store->id)
             ->orderByDesc('sold_count')
-            ->take(3)->get();
+            ->latest()
+            ->get();
+
+        $top3Products = $storeProducts->take(3);
 
         $chartMonths = [];
         $monthKeys = [];
@@ -58,7 +61,7 @@ class ResellerController extends Controller
                 [$y, $m] = explode('-', $ym);
                 $qty = (int) OrderItem::where('product_id', $prod->id)
                     ->whereHas('order', fn($q) => $q->where('store_id', $store->id)
-                        ->where('payment_status', 'paid')
+                        ->where('status', '!=', 'cancelled')
                         ->whereYear('created_at', $y)
                         ->whereMonth('created_at', $m))
                     ->sum('quantity');
@@ -74,10 +77,28 @@ class ResellerController extends Controller
             ];
         }
 
+        // Grafik Perbandingan Produk yang Dijual Reseller (Terjual vs Stok saat ini)
+        $productPerformance = $storeProducts->take(8)->map(function ($prod) use ($store) {
+            $orderedQty = (int) OrderItem::where('product_id', $prod->id)
+                ->whereHas('order', fn($q) => $q->where('store_id', $store->id)->where('status', '!=', 'cancelled'))
+                ->sum('quantity');
+            return [
+                'label' => Str::limit($prod->name, 22),
+                'sold'  => max((int) $prod->sold_count, $orderedQty),
+                'stock' => (int) $prod->stock,
+            ];
+        })->values()->all();
+
+        $lowStockCount = Product::where('store_id', $store->id)
+            ->where('stock', '>', 0)
+            ->whereColumn('stock', '<=', 'low_stock_threshold')
+            ->count();
+
         return view('reseller.dashboard', compact(
             'store', 'totalSales', 'totalProducts', 'activeProducts',
-            'newOrdersCount', 'completedCount', 'totalOrders',
-            'recentOrders', 'orderNotifications', 'chartMonths', 'chartSeries'
+            'newOrdersCount', 'completedCount', 'totalOrders', 'lowStockCount',
+            'recentOrders', 'orderNotifications', 'chartMonths', 'chartSeries',
+            'productPerformance', 'top3Products'
         ));
     }
 
@@ -107,12 +128,17 @@ class ResellerController extends Controller
         $catId = $request->get('category', 'all');
         $q     = $request->get('q', '');
 
-        $query = Product::with(['category', 'reviews.user'])->where('store_id', $store->id)->latest();
-        if ($catId !== 'all') $query->where('category_id', $catId);
+        $query = Product::with(['productCategory', 'category', 'reviews.user'])
+            ->where('store_id', $store->id)
+            ->latest();
+
+        if ($catId !== 'all') {
+            $query->where('product_category_id', $catId);
+        }
         if ($q) $query->where('name', 'like', "%$q%");
 
         $products       = $query->get();
-        $categories     = Category::where('is_active', true)->orderBy('name')->get();
+        $categories     = ProductCategory::where('store_id', $store->id)->where('is_active', true)->orderBy('name')->get();
         $totalSold      = Product::where('store_id', $store->id)->sum('sold_count');
         $activeProducts = Product::where('store_id', $store->id)->where('is_active', true)->count();
 
@@ -130,16 +156,21 @@ class ResellerController extends Controller
         $base = Product::where('store_id', $store->id);
         $counts = [
             'total'        => (clone $base)->count(),
-            'low_stock'    => (clone $base)->whereBetween('stock', [1, 5])->count(),
+            'active'       => (clone $base)->where('is_active', true)->count(),
+            'low_stock'    => (clone $base)->where('stock', '>', 0)->whereColumn('stock', '<=', 'low_stock_threshold')->count(),
             'out_of_stock' => (clone $base)->where('stock', '<=', 0)->count(),
             'best_seller'  => (clone $base)->where('sold_count', '>', 0)->count(),
         ];
 
-        $query = Product::with('category')->where('store_id', $store->id);
+        $query = Product::with(['productCategory', 'category'])->where('store_id', $store->id);
 
-        if ($card === 'low_stock') $query->whereBetween('stock', [1, 5]);
-        elseif ($card === 'out_of_stock') $query->where('stock', '<=', 0);
-        elseif ($card === 'best_seller') $query->orderByDesc('sold_count');
+        if ($card === 'low_stock') {
+            $query->where('stock', '>', 0)->whereColumn('stock', '<=', 'low_stock_threshold');
+        } elseif ($card === 'out_of_stock') {
+            $query->where('stock', '<=', 0);
+        } elseif ($card === 'best_seller') {
+            $query->orderByDesc('sold_count');
+        }
 
         if ($status === 'active') $query->where('is_active', true);
         elseif ($status === 'inactive') $query->where('is_active', false);
@@ -148,34 +179,69 @@ class ResellerController extends Controller
             $query->where(fn($s) => $s->where('name', 'like', "%$q%")->orWhere('sku', 'like', "%$q%"));
         }
 
-        $products   = $card === 'best_seller' ? $query->get() : $query->latest()->get();
-        $categories = Category::where('is_active', true)->orderBy('name')->get();
+        $products          = $card === 'best_seller' ? $query->get() : $query->latest()->get();
+        $generalCategories = Category::where('is_active', true)->where('type', 'general')->orderBy('name')->get();
+        $productCategories = ProductCategory::withCount('products')->where('store_id', $store->id)->orderBy('name')->get();
+        $top3Products      = Product::with(['productCategory', 'category'])
+            ->where('store_id', $store->id)
+            ->orderByDesc('sold_count')
+            ->orderByDesc('id')
+            ->take(3)
+            ->get();
 
-        return view('reseller.products', compact('store', 'products', 'categories', 'counts', 'card', 'status', 'q'));
+        return view('reseller.products', compact(
+            'store', 'products', 'generalCategories', 'productCategories', 'top3Products', 'counts', 'card', 'status', 'q'
+        ));
     }
 
     public function storeProduct(Request $request)
     {
+        $store = $this->myStore();
+        $hasGeneralCats = Category::where('is_active', true)->where('type', 'general')->exists();
+
         $data = $request->validate([
-            'name'             => 'required|string|max:160',
-            'category_id'      => 'required|exists:categories,id',
-            'material'         => 'nullable|string|max:100',
-            'purity_karat'     => 'nullable|string|max:50',
-            'weight_gram'      => 'required|numeric|min:0.1',
-            'size_spec'        => 'nullable|string|max:80',
-            'certificate_code' => 'nullable|string|max:80',
-            'price'            => 'required|integer|min:1000',
-            'stock'            => 'required|integer|min:0',
-            'description'      => 'required|string',
-            'image'            => 'nullable|image|max:4096',
+            'name'                => 'required|string|max:160',
+            'category_id'         => ($hasGeneralCats ? 'required' : 'nullable') . '|exists:categories,id',
+            'product_category_id' => 'nullable|integer',
+            'new_category_name'   => 'nullable|string|max:100',
+            'material'            => 'nullable|string|max:100',
+            'purity_karat'        => 'nullable|string|max:50',
+            'weight_gram'         => 'required|numeric|min:0.1',
+            'size_spec'           => 'nullable|string|max:80',
+            'certificate_code'    => 'nullable|string|max:80',
+            'price'               => 'required|integer|min:1000',
+            'stock'               => 'required|integer|min:0',
+            'low_stock_threshold' => 'nullable|integer|min:1|max:10000',
+            'description'         => 'required|string',
+            'image'               => 'nullable|image|max:4096',
+        ], [
+            'category_id.required' => 'Kategori Umum (dari Super Admin) wajib dipilih.',
         ]);
 
-        $store = $this->myStore();
-        $data['store_id']  = $store->id;
-        $data['material']  = !empty($data['material']) ? $data['material'] : 'Emas 18K & Mutiara';
-        $data['slug']      = Str::slug($data['name']) . '-' . rand(1000, 9999);
-        $data['sku']       = 'PRL-' . strtoupper(Str::random(5));
-        $data['is_active'] = true;
+        // Resolusi kategori produk toko milik reseller (opsional atau buat cepat)
+        $prodCatId = null;
+        if (!empty($data['new_category_name'])) {
+            $newCat = ProductCategory::firstOrCreate(
+                ['store_id' => $store->id, 'name' => trim($data['new_category_name'])],
+                ['slug' => Str::slug($data['new_category_name']) . '-' . $store->id . '-' . rand(10, 99), 'is_active' => true]
+            );
+            $prodCatId = $newCat->id;
+        } elseif (!empty($data['product_category_id'])) {
+            $ownedCat = ProductCategory::where('store_id', $store->id)->find($data['product_category_id']);
+            if ($ownedCat) {
+                $prodCatId = $ownedCat->id;
+            }
+        }
+
+        unset($data['new_category_name']);
+        $data['store_id']            = $store->id;
+        $data['category_id']         = $data['category_id'] ?? null;
+        $data['product_category_id'] = $prodCatId;
+        $data['low_stock_threshold'] = !empty($data['low_stock_threshold']) ? (int) $data['low_stock_threshold'] : 5;
+        $data['material']            = !empty($data['material']) ? $data['material'] : 'Emas 18K & Mutiara';
+        $data['slug']                = Str::slug($data['name']) . '-' . rand(1000, 9999);
+        $data['sku']                 = 'PRL-' . strtoupper(Str::random(5));
+        $data['is_active']           = true;
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
@@ -189,7 +255,7 @@ class ResellerController extends Controller
                 'Pengajuan Produk Baru — ' . $product->name,
                 "{$store->store_name} menambahkan 1 produk baru pada etalase.",
                 'product',
-                route('superadmin.stores')
+                null
             );
         }
 
@@ -198,26 +264,152 @@ class ResellerController extends Controller
 
     public function updateProduct(Request $request, int $id)
     {
-        $product = Product::where('store_id', $this->myStore()->id)->findOrFail($id);
+        $store   = $this->myStore();
+        $product = Product::where('store_id', $store->id)->findOrFail($id);
+        $hasGeneralCats = Category::where('is_active', true)->where('type', 'general')->exists();
+
         $data = $request->validate([
-            'name'             => 'required|string|max:160',
-            'category_id'      => 'required|exists:categories,id',
-            'material'         => 'nullable|string|max:100',
-            'purity_karat'     => 'nullable|string|max:50',
-            'weight_gram'      => 'required|numeric|min:0.1',
-            'size_spec'        => 'nullable|string|max:80',
-            'certificate_code' => 'nullable|string|max:80',
-            'price'            => 'required|integer|min:1000',
-            'stock'            => 'required|integer|min:0',
-            'description'      => 'required|string',
-            'image'            => 'nullable|image|max:4096',
+            'name'                => 'required|string|max:160',
+            'category_id'         => ($hasGeneralCats ? 'required' : 'nullable') . '|exists:categories,id',
+            'product_category_id' => 'nullable|integer',
+            'new_category_name'   => 'nullable|string|max:100',
+            'material'            => 'nullable|string|max:100',
+            'purity_karat'        => 'nullable|string|max:50',
+            'weight_gram'         => 'required|numeric|min:0.1',
+            'size_spec'           => 'nullable|string|max:80',
+            'certificate_code'    => 'nullable|string|max:80',
+            'price'               => 'required|integer|min:1000',
+            'stock'               => 'required|integer|min:0',
+            'low_stock_threshold' => 'nullable|integer|min:1|max:10000',
+            'description'         => 'required|string',
+            'image'               => 'nullable|image|max:4096',
+        ], [
+            'category_id.required' => 'Kategori Umum (dari Super Admin) wajib dipilih.',
         ]);
+
+        if (!empty($data['new_category_name'])) {
+            $newCat = ProductCategory::firstOrCreate(
+                ['store_id' => $store->id, 'name' => trim($data['new_category_name'])],
+                ['slug' => Str::slug($data['new_category_name']) . '-' . $store->id . '-' . rand(10, 99), 'is_active' => true]
+            );
+            $data['product_category_id'] = $newCat->id;
+        } elseif (!empty($data['product_category_id'])) {
+            $ownedCat = ProductCategory::where('store_id', $store->id)->find($data['product_category_id']);
+            $data['product_category_id'] = $ownedCat ? $ownedCat->id : null;
+        } else {
+            $data['product_category_id'] = null;
+        }
+        unset($data['new_category_name']);
+
+        if (isset($data['low_stock_threshold'])) {
+            $data['low_stock_threshold'] = max(1, (int) $data['low_stock_threshold']);
+        }
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
         }
         $product->update($data);
         return back()->with('success', 'Informasi produk berhasil diperbarui.');
+    }
+
+    public function adjustStock(Request $request, int $id)
+    {
+        $store   = $this->myStore();
+        $product = Product::where('store_id', $store->id)->findOrFail($id);
+
+        $data = $request->validate([
+            'add_stock'           => 'nullable|integer|min:0|max:100000',
+            'low_stock_threshold' => 'required|integer|min:1|max:10000',
+        ]);
+
+        $addStock  = (int) ($data['add_stock'] ?? 0);
+        $threshold = (int) $data['low_stock_threshold'];
+        $newStock  = $product->stock + $addStock;
+
+        $product->update([
+            'stock'               => $newStock,
+            'low_stock_threshold' => $threshold,
+        ]);
+
+        // Kirim notifikasi langsung jika setelah batas diatur stok produk sudah berada di bawah batas
+        if ($newStock > 0 && $newStock <= $threshold) {
+            AppNotification::send(
+                Auth::id(),
+                'Peringatan Stok Menipis — ' . $product->name,
+                "Stok produk \"{$product->name}\" saat ini {$newStock} pcs (≤ batas notifikasi {$threshold} pcs).",
+                'stock_alert',
+                route('reseller.products', ['card' => 'low_stock'])
+            );
+        }
+
+        $msg = $addStock > 0
+            ? "Stok \"{$product->name}\" ditambah +{$addStock} pcs (Total: {$newStock} pcs). Batas notifikasi stok menipis: ≤ {$threshold} pcs."
+            : "Batas notifikasi stok menipis untuk \"{$product->name}\" diatur menjadi ≤ {$threshold} pcs.";
+
+        return back()->with('success', $msg);
+    }
+
+    public function storeProductCategory(Request $request)
+    {
+        $store = $this->myStore();
+        $data  = $request->validate([
+            'name'        => 'required|string|max:100',
+            'description' => 'nullable|string|max:500',
+            'image'       => 'nullable|image|max:4096',
+        ]);
+
+        $exists = ProductCategory::where('store_id', $store->id)
+            ->whereRaw('LOWER(name) = ?', [strtolower(trim($data['name']))])
+            ->exists();
+        if ($exists) {
+            return back()->with('error', 'Kategori produk dengan nama tersebut sudah ada di toko Anda.');
+        }
+
+        $imgPath = $request->hasFile('image') ? $request->file('image')->store('product_categories', 'public') : null;
+
+        ProductCategory::create([
+            'store_id'    => $store->id,
+            'name'        => trim($data['name']),
+            'slug'        => Str::slug($data['name']) . '-' . $store->id . '-' . rand(10, 99),
+            'description' => $data['description'] ?? null,
+            'image'       => $imgPath,
+            'is_active'   => true,
+        ]);
+
+        return back()->with('success', 'Kategori produk baru berhasil dibuat!');
+    }
+
+    public function updateProductCategory(Request $request, int $id)
+    {
+        $store = $this->myStore();
+        $cat   = ProductCategory::where('store_id', $store->id)->findOrFail($id);
+
+        $data = $request->validate([
+            'name'        => 'required|string|max:100',
+            'description' => 'nullable|string|max:500',
+            'image'       => 'nullable|image|max:4096',
+        ]);
+
+        $updateData = [
+            'name'        => trim($data['name']),
+            'slug'        => Str::slug($data['name']) . '-' . $store->id . '-' . $cat->id,
+            'description' => $data['description'] ?? null,
+        ];
+
+        if ($request->hasFile('image')) {
+            $updateData['image'] = $request->file('image')->store('product_categories', 'public');
+        }
+
+        $cat->update($updateData);
+        return back()->with('success', 'Kategori produk berhasil diperbarui.');
+    }
+
+    public function deleteProductCategory(int $id)
+    {
+        $store = $this->myStore();
+        $cat   = ProductCategory::where('store_id', $store->id)->findOrFail($id);
+        $cat->delete();
+        return back()->with('success', 'Kategori produk dihapus.');
     }
 
     public function toggleProduct(int $id)
@@ -548,7 +740,10 @@ class ResellerController extends Controller
         $store          = $this->myStore();
         $vouchers       = Voucher::where('store_id', $store->id)->latest()->get();
         $changeRequests = StoreChangeRequest::where('store_id', $store->id)->latest()->take(5)->get();
-        $categories     = Category::where('is_active', true)->orderBy('name')->get();
+        $categories     = Category::where('is_active', true)->where('type', 'store')->orderBy('name')->get();
+        if ($categories->isEmpty()) {
+            $categories = Category::where('is_active', true)->orderBy('name')->get();
+        }
         $backupLogs     = BackupLog::where('user_id', Auth::id())->latest()->take(15)->get();
 
         return view('reseller.settings', compact('store', 'vouchers', 'changeRequests', 'categories', 'backupLogs'));

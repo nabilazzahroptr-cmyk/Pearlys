@@ -22,7 +22,7 @@ class SuperAdminController extends Controller
         $inactiveStores   = Store::where('status', 'inactive')->count();
 
         $latestStores = Store::with('user')
-            ->whereIn('status', ['pending', 'revision', 'approved'])
+            ->whereIn('status', ['pending', 'revision'])
             ->latest()->take(5)->get();
 
         // Grafik Komisi 6 Bulan Terakhir
@@ -75,6 +75,11 @@ class SuperAdminController extends Controller
     public function verifyUmkm(Request $request, int $id)
     {
         $store = Store::with('user')->findOrFail($id);
+
+        if ($store->status !== 'pending') {
+            return back()->with('error', "Pendaftaran {$store->store_name} sudah diproses sebelumnya.");
+        }
+
         $data = $request->validate([
             'status'        => 'required|in:approved,revision,rejected',
             'status_reason' => 'nullable|string',
@@ -87,10 +92,10 @@ class SuperAdminController extends Controller
 
         if ($data['status'] === 'approved') {
             $store->user->update(['role' => 'reseller']);
-            AppNotification::send($store->user_id, 'Pendaftaran UMKM Disetujui!', "Selamat! Toko {$store->store_name} kini aktif di Pearlys.", 'umkm', route('reseller.dashboard'));
+            AppNotification::send($store->user_id, 'Pendaftaran Reseller Disetujui!', "Selamat! Toko {$store->store_name} kini aktif di Pearlys.", 'umkm', route('reseller.dashboard'));
         } else {
             $label = $data['status'] === 'revision' ? 'Perlu Perbaikan' : 'Ditolak';
-            AppNotification::send($store->user_id, "Pendaftaran UMKM {$label}", "Alasan: " . ($data['status_reason'] ?: 'Mohon lengkapi dokumen usaha Anda.'), 'warning', route('reseller.register'));
+            AppNotification::send($store->user_id, "Pendaftaran Reseller {$label}", "Alasan: " . ($data['status_reason'] ?: 'Mohon lengkapi dokumen usaha Anda.'), 'warning', route('reseller.register'));
         }
 
         return back()->with('success', "Status pendaftaran {$store->store_name} berhasil diperbarui.");
@@ -137,24 +142,30 @@ class SuperAdminController extends Controller
         return back()->with('success', "Status operasional toko {$store->store_name} berhasil diubah menjadi " . ($newStatus === 'approved' ? 'Aktif' : 'Nonaktif') . ".");
     }
 
-    // 4. KELOLA KATEGORI (Sinkron dengan Produk Reseller & Katalog Customer)
+    // 4. KELOLA KATEGORI (Kategori Toko & Kategori Umum Produk)
     public function categories()
     {
-        $categories = Category::withCount('products')
+        $allCategories = Category::withCount('products')
             ->with(['products:id,category_id,store_id'])
             ->latest()
             ->get()
             ->map(function ($cat) {
-                $cat->stores_count = $cat->products->pluck('store_id')->unique()->count();
+                $cat->stores_count = $cat->type === 'store'
+                    ? Store::where('category_name', $cat->name)->count()
+                    : $cat->products->pluck('store_id')->unique()->count();
                 return $cat;
             });
 
-        return view('superadmin.categories', compact('categories'));
+        $storeCategories   = $allCategories->where('type', 'store')->values();
+        $generalCategories = $allCategories->where('type', '!=', 'store')->values();
+
+        return view('superadmin.categories', compact('storeCategories', 'generalCategories'));
     }
 
     public function storeCategory(Request $request)
     {
         $data = $request->validate([
+            'type'              => 'required|in:store,general',
             'name'              => 'required|string|max:120',
             'slug'              => 'nullable|string|max:140',
             'custom_commission' => 'nullable|numeric|min:0|max:50',
@@ -165,20 +176,22 @@ class SuperAdminController extends Controller
         $baseSlug = Str::slug($data['slug'] ?: $data['name']);
         $data['slug'] = Category::where('slug', $baseSlug)->exists() ? $baseSlug . '-' . rand(10, 99) : $baseSlug;
         $data['is_active'] = true;
-        $data['show_in_catalog'] = $request->boolean('show_in_catalog', true);
+        $data['show_in_catalog'] = $data['type'] === 'general' ? $request->boolean('show_in_catalog', true) : false;
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('categories', 'public');
         }
 
         Category::create($data);
-        return back()->with('success', 'Kategori baru berhasil ditambahkan dan langsung tersedia untuk Reseller & Customer.');
+        $label = $data['type'] === 'store' ? 'Kategori Toko' : 'Kategori Umum';
+        return back()->with('success', "{$label} baru berhasil ditambahkan!");
     }
 
     public function updateCategory(Request $request, int $id)
     {
         $cat = Category::findOrFail($id);
         $data = $request->validate([
+            'type'              => 'required|in:store,general',
             'name'              => 'required|string|max:120',
             'slug'              => 'nullable|string|max:140',
             'custom_commission' => 'nullable|numeric|min:0|max:50',
@@ -189,7 +202,7 @@ class SuperAdminController extends Controller
         if (!empty($data['slug'])) {
             $data['slug'] = Str::slug($data['slug']);
         }
-        $data['show_in_catalog'] = $request->boolean('show_in_catalog');
+        $data['show_in_catalog'] = $data['type'] === 'general' ? $request->boolean('show_in_catalog') : false;
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('categories', 'public');
         }

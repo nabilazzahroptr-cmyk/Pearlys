@@ -50,7 +50,7 @@
 
         <a href="{{ route('superadmin.verifikasi') }}"
            class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.verifikasi') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
-            <span class="flex items-center gap-3"><i class="fa-solid fa-shield-check w-4 text-center opacity-85"></i>Verifikasi UMKM</span>
+            <span class="flex items-center gap-3"><i class="fa-solid fa-shield-check w-4 text-center opacity-85"></i>Verifikasi Reseller</span>
             @if($badgePending > 0)
                 <span class="bg-[#D4B46A] text-[#3A050C] text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $badgePending }}</span>
             @endif
@@ -59,7 +59,7 @@
         <a href="{{ route('superadmin.stores') }}"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.stores') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
             <i class="fa-solid fa-store w-4 text-center opacity-85"></i>
-            <span>Kelola UMKM & Toko</span>
+            <span>Kelola Reseller & Toko</span>
         </a>
 
         <a href="{{ route('superadmin.categories') }}"
@@ -143,7 +143,7 @@
     <header x-data class="bg-white border-b border-[#EFE5DC] px-7 py-4 flex flex-wrap justify-between items-center gap-3">
         <div>
             <h1 class="text-xl font-extrabold text-[#2B0A0F]">@yield('page_title', 'Dashboard Super Admin')</h1>
-            <p class="text-xs text-stone-500 mt-0.5">@yield('page_subtitle', 'Ringkasan aktivitas marketplace, pertumbuhan UMKM, dan antrean moderasi platform')</p>
+            <p class="text-xs text-stone-500 mt-0.5">@yield('page_subtitle', 'Ringkasan aktivitas marketplace, pertumbuhan reseller, dan antrean moderasi platform')</p>
         </div>
         <div class="flex items-center gap-2.5">
             @yield('header_actions')

@@ -77,7 +77,7 @@
                     <tr>
                         <th class="px-4 py-3.5 font-bold">ID Transaksi</th>
                         <th class="px-4 py-3.5 font-bold">Tanggal</th>
-                        <th class="px-4 py-3.5 font-bold">Toko UMKM</th>
+                        <th class="px-4 py-3.5 font-bold">Toko Reseller</th>
                         <th class="px-4 py-3.5 font-bold">Produk</th>
                         <th class="px-4 py-3.5 font-bold text-right">Nilai Transaksi</th>
                         <th class="px-4 py-3.5 font-bold text-right">Komisi</th>

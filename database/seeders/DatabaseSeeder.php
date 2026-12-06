@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
         // Pengaturan Default Marketplace
         MarketplaceSetting::setVal('commission_rate', '5');
         MarketplaceSetting::setVal('tax_rate', '11');
-        MarketplaceSetting::setVal('about_us', 'Pearlys Marketplace adalah platform jual beli perhiasan UMKM terpercaya di Indonesia. Setiap toko telah melalui proses verifikasi dokumen resmi dan setiap perhiasan dilengkapi jaminan kadar serta asuransi pengiriman.');
+        MarketplaceSetting::setVal('about_us', 'Pearlys Marketplace adalah platform jual beli perhiasan terpercaya di Indonesia. Setiap toko telah melalui proses verifikasi dokumen resmi dan setiap perhiasan dilengkapi jaminan kadar serta asuransi pengiriman.');
 
         // Akun Super Admin Utama
         User::updateOrCreate(

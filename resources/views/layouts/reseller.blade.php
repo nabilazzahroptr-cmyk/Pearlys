@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Seller UMKM Center — Pearlys')</title>
+    <title>@yield('title', 'Seller Center — Pearlys')</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -41,7 +41,7 @@
     $bellNotifs    = \App\Models\AppNotification::where('user_id', auth()->id())->where('type', '!=', 'order')->latest()->take(20)->get();
 @endphp
 
-{{-- ================= SIDEBAR MAROON SELLER UMKM CENTER ================= --}}
+{{-- ================= SIDEBAR MAROON SELLER CENTER ================= --}}
 <aside class="w-64 bg-[#640D19] text-rose-100/85 flex flex-col shrink-0 min-h-screen sticky top-0 h-screen">
     <div class="px-5 py-5 flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-[#842934] border border-white/15 flex items-center justify-center font-extrabold text-[#F3D19C] text-sm">
@@ -49,7 +49,7 @@
         </div>
         <div class="min-w-0">
             <div class="text-white font-extrabold text-sm leading-tight truncate">{{ $myStore->store_name ?? 'Toko Saya' }}</div>
-            <div class="text-[11px] text-[#E6B8BE] mt-0.5">Seller UMKM Center</div>
+            <div class="text-[11px] text-[#E6B8BE] mt-0.5">Seller Center</div>
         </div>
     </div>
 
@@ -102,7 +102,7 @@
             </div>
             <div class="min-w-0">
                 <div class="text-xs font-bold text-white truncate">{{ auth()->user()->name }}</div>
-                <div class="text-[10px] text-[#E6B8BE]">UMKM Terverifikasi</div>
+                <div class="text-[10px] text-[#E6B8BE]">Reseller Terverifikasi</div>
             </div>
         </a>
     </div>
@@ -147,7 +147,7 @@
                     <div class="bg-[#640D19] text-white px-4 py-3 flex items-center justify-between">
                         <div>
                             <div class="text-xs font-extrabold">Notifikasi Toko &amp; Moderasi</div>
-                            <div class="text-[10px] text-rose-200/80">Ulasan rating rendah (&lt;3★), teguran admin, &amp; status toko</div>
+                            <div class="text-[10px] text-rose-200/80">Stok menipis, ulasan rating rendah (&lt;3★), teguran admin, &amp; status toko</div>
                         </div>
                         @if($bellNotifs->count() > 0)
                             <form action="{{ route('reseller.notif.clear', 'system') }}" method="POST">
@@ -164,6 +164,8 @@
                                     <div class="font-bold text-[#2B0A0F] flex items-center gap-1.5">
                                         @if($bn->type === 'review_alert')
                                             <i class="fa-solid fa-star-half-stroke text-[#B48422]"></i>
+                                        @elseif($bn->type === 'stock_alert')
+                                            <i class="fa-solid fa-boxes-stacked text-[#B48422]"></i>
                                         @elseif($bn->type === 'warning')
                                             <i class="fa-solid fa-triangle-exclamation text-[#B91C1C]"></i>
                                         @else

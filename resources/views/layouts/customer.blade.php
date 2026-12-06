@@ -357,7 +357,7 @@
                     @if(auth()->check() && auth()->user()->role === 'reseller')
                     <li><a href="{{ route('reseller.dashboard') }}" class="hover:text-white transition">Dashboard Reseller</a></li>
                     @else
-                    <li><a href="{{ route('reseller.register') }}" class="hover:text-white transition">Daftar Reseller UMKM</a></li>
+                    <li><a href="{{ route('reseller.register') }}" class="hover:text-white transition">Daftar Reseller</a></li>
                     @endif
                 </ul>
             </div>

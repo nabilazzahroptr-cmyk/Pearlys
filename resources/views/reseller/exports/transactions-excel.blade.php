@@ -46,7 +46,7 @@
     <table class="no-border" style="margin-top: 24px;">
         <tr><td colspan="8">&nbsp;</td></tr>
         <tr>
-            <td colspan="5">Catatan: Dokumen ini dihasilkan otomatis dari sistem Pearlys Marketplace UMKM.</td>
+            <td colspan="5">Catatan: Dokumen ini dihasilkan otomatis dari sistem Pearlys Marketplace.</td>
             <td colspan="3" align="center">{{ $store->city }}, {{ now()->translatedFormat('d F Y') }}<br>Mengetahui &amp; Mengesahkan,<br><br><br><br><strong><u>{{ auth()->user()->name }}</u></strong><br>Pemilik {{ $store->store_name }}</td>
         </tr>
     </table>

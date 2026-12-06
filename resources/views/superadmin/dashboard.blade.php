@@ -1,6 +1,6 @@
 @extends('layouts.superadmin')
 @section('page_title', 'Dashboard Super Admin')
-@section('page_subtitle', 'Ringkasan aktivitas marketplace, pertumbuhan UMKM, dan antrean moderasi platform')
+@section('page_subtitle', 'Ringkasan aktivitas marketplace, pertumbuhan reseller, dan antrean moderasi platform')
 
 @section('header_actions')
     <span class="px-3.5 py-2 rounded-full bg-[#F5EDD6] text-[#6B4E16] text-xs font-semibold flex items-center gap-1.5">
@@ -8,7 +8,7 @@
     </span>
     <a href="{{ route('superadmin.verifikasi', ['status' => 'pending']) }}"
        class="px-4 py-2 rounded-full bg-[#640D19] hover:bg-[#4A0811] text-white text-xs font-bold shadow transition">
-        Tinjau {{ $pendingUmkmCount }} UMKM Baru
+        Tinjau {{ $pendingUmkmCount }} Reseller Baru
     </a>
 @endsection
 
@@ -23,7 +23,7 @@
                 <i class="fa-regular fa-file-lines text-[#B48422]"></i>
             </div>
             <div class="text-3xl font-extrabold text-[#B48422] mt-2">{{ $pendingUmkmCount }}</div>
-            <div class="text-[11px] text-stone-400 mt-1">Pendaftaran UMKM baru</div>
+            <div class="text-[11px] text-stone-400 mt-1">Pendaftaran Reseller baru</div>
         </div>
 
         <div class="bg-white rounded-2xl border border-[#EFE5DC] p-5 shadow-sm card-hover">
@@ -45,10 +45,10 @@
         </div>
     </div>
 
-    {{-- Pendaftaran UMKM Terbaru --}}
+    {{-- Pendaftaran Reseller Terbaru --}}
     <div class="bg-white rounded-2xl border border-[#EFE5DC] p-6 shadow-sm">
         <div class="flex justify-between items-center mb-4">
-            <h2 class="font-bold text-base text-[#2B0A0F]">Pendaftaran UMKM Terbaru</h2>
+            <h2 class="font-bold text-base text-[#2B0A0F]">Pendaftaran Reseller Terbaru</h2>
             <a href="{{ route('superadmin.verifikasi') }}" class="text-xs font-bold text-[#640D19] hover:underline">Verifikasi</a>
         </div>
 
@@ -71,7 +71,7 @@
                     <span class="px-3.5 py-1 rounded-full text-[11px] font-bold {{ $badge[0] }}">{{ $badge[1] }}</span>
                 </a>
             @empty
-                <p class="text-xs text-stone-400 py-4 text-center">Belum ada pendaftaran UMKM terbaru.</p>
+                <p class="text-xs text-stone-400 py-4 text-center">Belum ada pendaftaran reseller terbaru.</p>
             @endforelse
         </div>
     </div>
