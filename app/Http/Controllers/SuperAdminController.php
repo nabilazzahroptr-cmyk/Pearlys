@@ -787,7 +787,7 @@ class SuperAdminController extends Controller
             'hero_badge'         => 'nullable|string|max:120',
             'hero_title'         => 'nullable|string|max:200',
             'hero_description'   => 'nullable|string|max:1000',
-            'hero_image'         => 'nullable|image|max:4096',
+            'hero_image'         => 'nullable|image|max:20480',
             'hero_stat1_title'   => 'nullable|string|max:60',
             'hero_stat1_sub'     => 'nullable|string|max:80',
             'hero_stat2_title'   => 'nullable|string|max:60',
@@ -798,6 +798,9 @@ class SuperAdminController extends Controller
             'promo_title'        => 'nullable|string|max:200',
             'promo_description'  => 'nullable|string|max:1000',
             'promo_voucher_code' => 'nullable|string|max:50',
+        ], [
+            'hero_image.image' => 'File Hero Banner harus berupa gambar (JPG, PNG, WEBP, dll.).',
+            'hero_image.max'   => 'Ukuran foto Hero Banner maksimal 20 MB.',
         ]);
 
         // Simpan daftar teks berjalan (hanya yang tidak kosong)
@@ -838,7 +841,7 @@ class SuperAdminController extends Controller
             'about_label'         => 'nullable|string|max:100',
             'about_title'         => 'nullable|string|max:200',
             'about_subtitle'      => 'nullable|string|max:1000',
-            'about_image'         => 'nullable|image|max:4096',
+            'about_image'         => 'nullable|image|max:20480',
             'about_story_label'   => 'nullable|string|max:100',
             'about_story_title'   => 'nullable|string|max:200',
             'about_story_content' => 'nullable|string|max:5000',
@@ -854,6 +857,9 @@ class SuperAdminController extends Controller
             'about_card2_desc'    => 'nullable|string|max:500',
             'about_card3_title'   => 'nullable|string|max:120',
             'about_card3_desc'    => 'nullable|string|max:500',
+        ], [
+            'about_image.image' => 'File foto Tentang Kami harus berupa gambar (JPG, PNG, WEBP, dll.).',
+            'about_image.max'   => 'Ukuran foto Tentang Kami maksimal 20 MB.',
         ]);
 
         if ($request->boolean('remove_about_image')) {
