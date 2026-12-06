@@ -373,28 +373,13 @@ $formattedAddress = implode(', ', $parts);
 
 
     {{-- =====================================================================
-         7. DUA KARTU BANTUAN BAWAH: "PENGADUAN SAYA" & "PUSAT BANTUAN"
+         7. KARTU BANTUAN BAWAH: "PUSAT BANTUAN" (KHUSUS ROLE CUSTOMER)
     ===================================================================== --}}
-    <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+    <section class="mt-6">
 
-        <!-- Kartu Kiri: Pengaduan Saya (putih melayang dengan ikon segitiga peringatan blush) -->
+        <!-- Kartu Pusat Bantuan (blush lembut dengan ikon headset marun pekat) -->
         <a href="{{ route('customer.help') }}"
-            class="group bg-white rounded-[18px] p-4 border border-[#EFE5DC] shadow-[0_8px_22px_rgba(58,5,12,0.06)] hover:border-[#680B16] flex items-center justify-between gap-3 transition">
-            <div class="flex items-center gap-3.5">
-                <div class="w-10 h-10 rounded-full bg-[#F6E6E8] text-[#680B16] flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                </div>
-                <div>
-                    <div class="font-bold text-sm text-[#231012]">Pengaduan Saya</div>
-                    <div class="text-[11px] text-[#8E7D78] mt-0.5">Laporkan kendala pesanan / toko</div>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-right text-xs text-[#6E5C57] group-hover:translate-x-0.5 transition"></i>
-        </a>
-
-        <!-- Kartu Kanan: Pusat Bantuan (blush lembut dengan ikon headset marun pekat) -->
-        <a href="{{ route('customer.help') }}"
-            class="group bg-[#F4EAE4] hover:bg-[#EDE0D8] rounded-[18px] p-4 border border-[#EAE0D8] flex items-center justify-between gap-3 transition">
+            class="group bg-[#F4EAE4] hover:bg-[#EDE0D8] rounded-[18px] p-4 sm:p-5 border border-[#EAE0D8] flex items-center justify-between gap-3 transition">
             <div class="flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-full bg-[#680B16] text-white flex items-center justify-center text-sm shrink-0">
                     <i class="fa-solid fa-headset"></i>

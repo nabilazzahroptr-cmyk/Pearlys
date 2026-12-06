@@ -2,7 +2,7 @@
 @extends('layouts.customer')
 
 {{-- Judul halaman pada tab browser --}}
-@section('title', 'Pengaduan & Pusat Bantuan — PEARLYS')
+@section('title', 'Pusat Bantuan — PEARLYS')
 
 @section('content')
 
@@ -49,7 +49,7 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
 
         <!-- Badge emas lembut di sisi kanan -->
         <span class="inline-block bg-[#F3E7C6] text-[#6E5111] text-[11px] font-bold px-4 py-1.5 rounded-full">
-            Layanan Pengaduan &amp; CS PEARLYS
+            Layanan Pusat Bantuan &amp; CS PEARLYS
         </span>
     </div>
 
@@ -59,61 +59,48 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
     ===================================================================== --}}
     <section class="mt-6">
         <h1 class="text-2xl sm:text-[32px] font-extrabold text-[#680B16] tracking-tight leading-tight">
-            Pengaduan &amp; Pusat Bantuan
+            Pusat Bantuan
         </h1>
         <p class="text-xs sm:text-sm text-[#6E5C57] mt-1.5">
-            Ajukan pengaduan terkait pesanan atau toko, atau kirim pertanyaan langsung ke tim bantuan PEARLYS.
+            Kirim pertanyaan atau kendala belanja Anda langsung ke tim Customer Service PEARLYS.
         </p>
     </section>
 
 
     {{-- =====================================================================
          3. AREA UTAMA 2 KOLOM:
-            - KIRI (7 KOLOM)  : KARTU PUTIH FORMULIR INPUT PENGADUAN / BANTUAN
+            - KIRI (7 KOLOM)  : KARTU PUTIH FORMULIR PUSAT BANTUAN
             - KANAN (5 KOLOM) : KARTU MARUN "BUTUH RESPON CEPAT?"
     ===================================================================== --}}
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-7 mt-7 items-start">
 
-        <!-- SISI KIRI (7 KOLOM): FORMULIR INPUT PENGADUAN / BANTUAN -->
+        <!-- SISI KIRI (7 KOLOM): FORMULIR PUSAT BANTUAN -->
         <div class="lg:col-span-7 bg-white rounded-[24px] p-6 sm:p-7 border border-[#EFE5DC] shadow-[0_12px_32px_rgba(58,5,12,0.08)]">
 
             <!-- Header Kartu Formulir -->
             <div class="flex items-center gap-2.5 pb-4 border-b border-[#EFE5DC]">
-                <i class="fa-solid fa-triangle-exclamation text-[#680B16] text-base"></i>
+                <i class="fa-solid fa-headset text-[#680B16] text-base"></i>
                 <h2 class="font-extrabold text-sm sm:text-base text-[#231012]">
-                    Formulir Input Pengaduan / Bantuan
+                    Formulir Pusat Bantuan
                 </h2>
             </div>
 
-            <!-- Form Pengaduan (terhubung langsung ke backend route customer.help.store) -->
+            <!-- Form Pusat Bantuan (terhubung langsung ke backend route customer.help.store) -->
             <form action="{{ route('customer.help.store') }}"
                 method="POST"
                 enctype="multipart/form-data"
                 x-data="{ fileName: '' }"
                 class="mt-5 space-y-4">
                 @csrf
+                {{-- Tipe laporan dikunci otomatis sebagai pertanyaan Pusat Bantuan --}}
+                <input type="hidden" name="type" value="help">
 
-                <!-- Baris 1: Jenis Laporan & Nama Toko (2 kolom sejajar) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Pilihan 1: Jenis Laporan -->
+                <!-- Baris 1: Nama Toko & Nomor Pesanan Terkait (Opsional) -->
+                <div class="grid grid-cols-1 {{ $realOrders->isNotEmpty() ? 'sm:grid-cols-2' : '' }} gap-4">
+                    <!-- Pilihan 1: Nama Toko (hanya tampil jika sudah ada toko seller real yang posting produk) -->
                     <div>
                         <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
-                            Jenis Laporan
-                        </label>
-                        <div class="relative">
-                            <select name="type"
-                                class="appearance-none w-full h-10 bg-[#F8F3EE] border border-[#E5D7CE] focus:border-[#680B16] rounded-full pl-4 pr-9 text-xs text-[#231012] focus:outline-none cursor-pointer transition">
-                                <option value="complaint" @selected(old('type')=='complaint' )>Pengaduan Pesanan / Toko</option>
-                                <option value="help" @selected(old('type')=='help' )>Pertanyaan Pusat Bantuan</option>
-                            </select>
-                            <i class="fa-solid fa-chevron-down text-[10px] text-[#7A6A65] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        </div>
-                    </div>
-
-                    <!-- Pilihan 2: Nama Toko (hanya tampil jika sudah ada toko seller real yang posting produk) -->
-                    <div>
-                        <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
-                            Nama Toko
+                            Nama Toko <span class="text-[#8E7D78] font-normal">(Opsional)</span>
                         </label>
                         <div class="relative">
                             <select name="store_id"
@@ -130,56 +117,56 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
                             <i class="fa-solid fa-chevron-down text-[10px] text-[#7A6A65] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         </div>
                     </div>
-                </div>
 
-                <!-- Pilihan Pesanan Terkait (hanya muncul jika customer sudah memiliki riwayat pesanan real) -->
-                @if($realOrders->isNotEmpty())
-                <div>
-                    <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
-                        Nomor Pesanan Terkait <span class="text-[#8E7D78] font-normal">(Opsional)</span>
-                    </label>
-                    <div class="relative">
-                        <select name="order_id"
-                            class="appearance-none w-full h-10 bg-[#F8F3EE] border border-[#E5D7CE] focus:border-[#680B16] rounded-full pl-4 pr-9 text-xs text-[#231012] focus:outline-none cursor-pointer transition">
-                            <option value="">-- Pilih Pesanan Terkait (Opsional) --</option>
-                            @foreach($realOrders as $o)
-                            <option value="{{ $o->id }}" @selected(old('order_id')==$o->id)>{{ $o->order_number }}</option>
-                            @endforeach
-                        </select>
-                        <i class="fa-solid fa-chevron-down text-[10px] text-[#7A6A65] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <!-- Pilihan 2: Pesanan Terkait (muncul jika customer memiliki riwayat pesanan real) -->
+                    @if($realOrders->isNotEmpty())
+                    <div>
+                        <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
+                            Nomor Pesanan Terkait <span class="text-[#8E7D78] font-normal">(Opsional)</span>
+                        </label>
+                        <div class="relative">
+                            <select name="order_id"
+                                class="appearance-none w-full h-10 bg-[#F8F3EE] border border-[#E5D7CE] focus:border-[#680B16] rounded-full pl-4 pr-9 text-xs text-[#231012] focus:outline-none cursor-pointer transition">
+                                <option value="">-- Pilih Pesanan Terkait --</option>
+                                @foreach($realOrders as $o)
+                                <option value="{{ $o->id }}" @selected(old('order_id')==$o->id)>{{ $o->order_number }}</option>
+                                @endforeach
+                            </select>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-[#7A6A65] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        </div>
                     </div>
+                    @endif
                 </div>
-                @endif
 
-                <!-- Baris 2: Subjek / Judul Keluhan (wajib diisi) -->
+                <!-- Baris 2: Subjek / Topik Bantuan (wajib diisi) -->
                 <div>
                     <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
-                        Subjek / Judul Keluhan <span class="text-[#C81E32]">*</span>
+                        Subjek / Topik Bantuan <span class="text-[#C81E32]">*</span>
                     </label>
                     <input type="text"
                         name="subject"
                         value="{{ old('subject') }}"
                         required
-                        placeholder="Contoh: Barang diterima kurang 1 pcs atau butuh bantuan retur"
+                        placeholder="Contoh: Tanya status pengiriman, cara klaim voucher, atau bantuan retur"
                         class="w-full h-10 bg-[#F8F3EE] border border-[#E5D7CE] focus:border-[#680B16] rounded-full px-4 text-xs text-[#231012] placeholder:text-[#9A8B86] focus:outline-none transition">
                 </div>
 
-                <!-- Baris 3: Kronologi & Detail Permintaan (wajib diisi) -->
+                <!-- Baris 3: Detail Pertanyaan / Bantuan (wajib diisi) -->
                 <div>
                     <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
-                        Kronologi &amp; Detail Permintaan <span class="text-[#C81E32]">*</span>
+                        Detail Pertanyaan / Permintaan Bantuan <span class="text-[#C81E32]">*</span>
                     </label>
                     <textarea name="message"
                         rows="4"
                         required
-                        placeholder="Ceritakan kendala Anda dengan jelas agar tim PEARLYS dapat membantu lebih cepat..."
+                        placeholder="Jelaskan pertanyaan atau kendala Anda dengan jelas agar tim PEARLYS dapat membantu lebih cepat..."
                         class="w-full bg-[#F8F3EE] border border-[#E5D7CE] focus:border-[#680B16] rounded-[18px] p-4 text-xs text-[#231012] placeholder:text-[#9A8B86] focus:outline-none resize-none transition">{{ old('message') }}</textarea>
                 </div>
 
-                <!-- Baris 4: Kotak Upload Lampiran Bukti Foto / Video Unboxing (garis putus-putus blush) -->
+                <!-- Baris 4: Kotak Upload Lampiran Pendukung (garis putus-putus blush) -->
                 <div>
                     <label class="block text-[11px] font-bold text-[#231012] mb-1.5">
-                        Lampiran Bukti Foto / Video Unboxing
+                        Lampiran Foto / Video Pendukung <span class="text-[#8E7D78] font-normal">(Opsional)</span>
                     </label>
                     <div class="border border-dashed border-[#8E5B5E] bg-[#F2E7E3] rounded-full px-5 py-2.5 flex items-center justify-between gap-3">
                         <!-- Menampilkan nama file setelah dipilih, atau keterangan format jika belum memilih -->
@@ -198,12 +185,12 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
                     </div>
                 </div>
 
-                <!-- Baris 5: Tombol Submit "Kirim Pengaduan" di pojok kanan bawah -->
+                <!-- Baris 5: Tombol Submit "Kirim Permintaan Bantuan" di pojok kanan bawah -->
                 <div class="flex justify-end pt-2">
                     <button type="submit"
                         class="inline-flex items-center gap-2 bg-[#680B16] hover:bg-[#4F0811] text-white text-xs font-bold px-6 py-2.5 rounded-full shadow-[0_6px_16px_rgba(104,11,22,0.28)] transition cursor-pointer">
                         <i class="fa-regular fa-paper-plane text-xs"></i>
-                        <span>Kirim Pengaduan</span>
+                        <span>Kirim Permintaan Bantuan</span>
                     </button>
                 </div>
             </form>
@@ -237,16 +224,16 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
 
 
     {{-- =====================================================================
-         4. RIWAYAT PENGADUAN & NOTIFIKASI CUSTOMER (REAL DARI DATABASE)
+         4. RIWAYAT BANTUAN & NOTIFIKASI CUSTOMER (REAL DARI DATABASE)
          Menampilkan balasan Super Admin & notifikasi terbaru secara rapi.
     ===================================================================== --}}
     @if($complaints->isNotEmpty() || $notifications->isNotEmpty())
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-7 mt-10 items-start">
 
-        <!-- Kiri (7 Kolom): Riwayat Pengaduan & Balasan Super Admin -->
+        <!-- Kiri (7 Kolom): Riwayat Pusat Bantuan & Balasan Super Admin -->
         <div class="lg:col-span-7 bg-white rounded-[24px] p-6 border border-[#EFE5DC] shadow-[0_8px_24px_rgba(58,5,12,0.06)]">
             <h3 class="font-extrabold text-sm sm:text-base text-[#680B16] pb-3.5 border-b border-[#EFE5DC]">
-                Riwayat Pengaduan &amp; Balasan Admin
+                Riwayat Bantuan &amp; Balasan Admin
             </h3>
 
             <div class="divide-y divide-[#F3EAE2] mt-2">
@@ -268,7 +255,7 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
                     @endif
                 </div>
                 @empty
-                <p class="text-xs text-[#8E7D78] py-4">Belum ada riwayat pengaduan.</p>
+                <p class="text-xs text-[#8E7D78] py-4">Belum ada riwayat permintaan bantuan.</p>
                 @endforelse
             </div>
         </div>
