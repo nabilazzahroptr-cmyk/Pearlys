@@ -36,7 +36,7 @@ class AuthController extends Controller
             $role = Auth::user()->role;
 
             return match ($role) {
-                'reseller' => redirect()->route('reseller.dashboard')->with('success', 'Selamat datang di Dashboard Reseller Pearlys!'),
+                'reseller' => redirect()->route('reseller.dashboard')->with('success', 'Selamat datang di Dashboard Seller Pearlys!'),
                 default    => redirect()->route('home')->with('success', 'Berhasil login. Selamat berbelanja di Pearlys!'),
             };
         }
@@ -169,7 +169,7 @@ class AuthController extends Controller
         foreach (User::where('role', 'superadmin')->get() as $admin) {
             AppNotification::send(
                 $admin->id,
-                'Pendaftaran / Pembaruan Reseller',
+                'Pendaftaran / Pembaruan Seller',
                 "Toko {$data['store_name']} ({$data['business_name']}) menunggu verifikasi.",
                 'umkm',
                 route('superadmin.umkm')
@@ -177,6 +177,6 @@ class AuthController extends Controller
         }
 
         return redirect()->route('reseller.register')
-            ->with('success', 'Pendaftaran reseller berhasil dikirim! Toko Anda sedang ditinjau oleh Super Admin.');
+            ->with('success', 'Pendaftaran seller berhasil dikirim! Toko Anda sedang ditinjau oleh Super Admin.');
     }
 }

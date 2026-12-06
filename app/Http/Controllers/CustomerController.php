@@ -539,4 +539,10 @@ class CustomerController extends Controller
         AppNotification::where('user_id', Auth::id())->update(['is_read' => true]);
         return back()->with('success', 'Semua notifikasi ditandai telah dibaca.');
     }
+
+    public function deleteNotification(int $id)
+    {
+        AppNotification::where('user_id', Auth::id())->where('id', $id)->delete();
+        return back()->with('success', 'Notifikasi dihapus.');
+    }
 }

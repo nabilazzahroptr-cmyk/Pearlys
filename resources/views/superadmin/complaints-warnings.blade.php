@@ -1,5 +1,5 @@
 @extends('layouts.dashboard')
-@section('page_title', 'Pengaduan, Peringatan Reseller & Bantuan Customer')
+@section('page_title', 'Pengaduan, Peringatan Seller & Bantuan Customer')
 @section('content')
 <div class="grid lg:grid-cols-2 gap-6">
     {{-- Pengaduan & Bantuan Customer --}}
@@ -30,7 +30,7 @@
     {{-- Kirim Peringatan & Tinjau Klarifikasi Reseller --}}
     <div class="space-y-6">
         <div class="bg-white p-5 rounded-xl border">
-            <h2 class="font-bold text-lg mb-3">Buat Peringatan untuk Reseller</h2>
+            <h2 class="font-bold text-lg mb-3">Buat Peringatan untuk Seller</h2>
             <form action="{{ route('superadmin.warnings.store') }}" method="POST" class="space-y-2 text-sm">
                 @csrf
                 <select name="store_id" required class="w-full border rounded-lg p-2">
@@ -63,7 +63,7 @@
                     <p class="text-stone-600">{{ $w->detail }}</p>
                     @if($w->clarification_text)
                         <div class="p-2 bg-amber-50 border border-amber-200 rounded">
-                            <strong>Klarifikasi Reseller:</strong> {{ $w->clarification_text }}
+                            <strong>Klarifikasi Seller:</strong> {{ $w->clarification_text }}
                             @if($w->clarification_photo) • <a href="{{ asset('storage/'.$w->clarification_photo) }}" target="_blank" class="text-blue-600 underline">Lihat Bukti</a>@endif
                         </div>
                         <form action="{{ route('superadmin.warnings.review', $w->id) }}" method="POST" class="flex gap-2">

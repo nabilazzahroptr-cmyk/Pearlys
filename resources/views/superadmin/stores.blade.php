@@ -1,5 +1,5 @@
 @extends('layouts.superadmin')
-@section('page_title', 'Kelola Reseller & Toko')
+@section('page_title', 'Kelola Seller & Toko')
 @section('page_subtitle', 'Pengawasan seluruh toko terdaftar, status operasional, riwayat aktivitas, dan tindak lanjut pelanggaran')
 
 @section('header_actions')

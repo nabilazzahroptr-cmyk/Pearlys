@@ -1,5 +1,5 @@
 @extends('layouts.customer')
-@section('title', 'Daftar Reseller — Pearlys')
+@section('title', 'Daftar Seller — Pearlys')
 
 @section('content')
 <style>
@@ -42,7 +42,7 @@
                                 Disetujui Super Admin · Toko Aktif
                             </span>
                             <h1 class="text-2xl md:text-[28px] font-extrabold text-[#2B0A0F] mt-1.5 leading-tight">
-                                Selamat! Toko Reseller Anda Sudah Aktif
+                                Selamat! Toko Seller Anda Sudah Aktif
                             </h1>
                         </div>
                     </div>
@@ -186,7 +186,7 @@
                                 {{ $existingStore->status === 'revision' ? 'Perlu Perbaikan Dokumen' : ($existingStore->status === 'inactive' ? 'Toko Dinonaktifkan Sementara' : 'Pendaftaran Ditolak Super Admin') }}
                             </span>
                             <h1 class="text-2xl md:text-[26px] font-extrabold text-[#2B0A0F] mt-1.5 leading-tight">
-                                {{ $existingStore->status === 'revision' ? 'Mohon Perbaiki Data & Dokumen Toko Anda' : ($existingStore->status === 'inactive' ? 'Toko Anda Sedang Dinonaktifkan' : 'Pendaftaran Toko Reseller Ditolak') }}
+                                {{ $existingStore->status === 'revision' ? 'Mohon Perbaiki Data & Dokumen Toko Anda' : ($existingStore->status === 'inactive' ? 'Toko Anda Sedang Dinonaktifkan' : 'Pendaftaran Toko Seller Ditolak') }}
                             </h1>
                         </div>
                     </div>
@@ -257,7 +257,7 @@
 
             <div class="text-center mb-6">
                 <h2 class="text-2xl font-extrabold text-[#6D0F1B]">
-                    {{ $existingStore ? 'Perbaiki & Ajukan Ulang Toko Reseller' : 'Daftar Reseller' }}
+                    {{ $existingStore ? 'Perbaiki & Ajukan Ulang Toko Seller' : 'Daftar Seller' }}
                 </h2>
                 <p class="text-xs text-stone-400 mt-1" x-text="subtitles[step]"></p>
             </div>
@@ -475,7 +475,7 @@ function resellerSwipe(initialStep) {
         showConf: false,
         startX: 0,
         subtitles: [
-            'Langkah 1 dari 3 — Lengkapi informasi pemilik akun Reseller.',
+            'Langkah 1 dari 3 — Lengkapi informasi pemilik akun Seller.',
             'Langkah 2 dari 3 — Isi profil toko dan alamat usaha Anda.',
             'Langkah 3 dari 3 — Unggah dokumen pendukung untuk verifikasi.'
         ],

@@ -92,7 +92,7 @@
                         </div>
                         <div class="space-y-1">
                             <h2 class="font-extrabold text-[17px] leading-tight text-[#1E1415]">{{ $store->store_name }}</h2>
-                            <div class="text-[11px] font-medium text-[#8E7C74]">ID Registrasi Reseller: {{ $registrationCode }}</div>
+                            <div class="text-[11px] font-medium text-[#8E7C74]">ID Registrasi Seller: {{ $registrationCode }}</div>
                             <div class="pt-1 flex flex-wrap items-center gap-2">
                                 <label class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white border border-[#C9BEB7] hover:border-[#640D19] hover:text-[#640D19] text-[#3A2825] text-[11px] font-semibold cursor-pointer transition">
                                     <span>Ubah foto profil Toko</span>
@@ -486,7 +486,7 @@
     <div class="bg-[#FDF4F5] rounded-[24px] border border-[#F2C5CB] p-6 flex flex-wrap items-center justify-between gap-4">
         <div class="max-w-2xl">
             <h2 class="font-extrabold text-[15px] text-[#B91C1C]">
-                <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Hapus Akun Reseller / Tutup Toko Permanen
+                <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Hapus Akun Seller / Tutup Toko Permanen
             </h2>
             <p class="text-xs text-[#7A202D] mt-1 leading-relaxed">
                 Seluruh data toko (<strong>{{ $store->store_name }}</strong>), produk, voucher toko, dan etalase akan dihapus permanen serta tidak lagi tampil di halaman Customer.
@@ -496,7 +496,7 @@
         <button type="button"
                 @click="deleteModal = true; confirmDelete = ''"
                 class="px-5 py-2.5 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold shadow-sm transition">
-            <i class="fa-regular fa-trash-can mr-1.5"></i> Hapus Akun Reseller
+            <i class="fa-regular fa-trash-can mr-1.5"></i> Hapus Akun Seller
         </button>
     </div>
 
@@ -722,7 +722,7 @@
         <div @click.away="deleteModal = false" class="bg-white w-full max-w-lg rounded-[26px] shadow-2xl overflow-hidden">
             <div class="bg-[#B91C1C] text-white px-6 py-5 flex items-center justify-between">
                 <div>
-                    <h3 class="font-bold text-base"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Hapus Akun Reseller Permanen</h3>
+                    <h3 class="font-bold text-base"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Hapus Akun Seller Permanen</h3>
                     <p class="text-[11px] text-red-100 mt-0.5">Toko &amp; produk akan dihapus total, akun Customer Anda tetap aktif</p>
                 </div>
                 <button type="button" @click="deleteModal = false" class="text-red-100 hover:text-white"><i class="fa-solid fa-xmark"></i></button>

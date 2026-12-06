@@ -92,10 +92,10 @@ class SuperAdminController extends Controller
 
         if ($data['status'] === 'approved') {
             $store->user->update(['role' => 'reseller']);
-            AppNotification::send($store->user_id, 'Pendaftaran Reseller Disetujui!', "Selamat! Toko {$store->store_name} kini aktif di Pearlys.", 'umkm', route('reseller.dashboard'));
+            AppNotification::send($store->user_id, 'Pendaftaran Seller Disetujui!', "Selamat! Toko {$store->store_name} kini aktif di Pearlys.", 'umkm', route('reseller.dashboard'));
         } else {
             $label = $data['status'] === 'revision' ? 'Perlu Perbaikan' : 'Ditolak';
-            AppNotification::send($store->user_id, "Pendaftaran Reseller {$label}", "Alasan: " . ($data['status_reason'] ?: 'Mohon lengkapi dokumen usaha Anda.'), 'warning', route('reseller.register'));
+            AppNotification::send($store->user_id, "Pendaftaran Seller {$label}", "Alasan: " . ($data['status_reason'] ?: 'Mohon lengkapi dokumen usaha Anda.'), 'warning', route('reseller.register'));
         }
 
         return back()->with('success', "Status pendaftaran {$store->store_name} berhasil diperbarui.");
@@ -173,8 +173,11 @@ class SuperAdminController extends Controller
             'image'             => 'nullable|image|max:2048',
         ]);
 
-        $baseSlug = Str::slug($data['slug'] ?: $data['name']);
+        $baseSlug = Str::slug(($data['type'] === 'store' && !empty($data['slug'])) ? $data['slug'] : $data['name']);
         $data['slug'] = Category::where('slug', $baseSlug)->exists() ? $baseSlug . '-' . rand(10, 99) : $baseSlug;
+        if ($data['type'] === 'general') {
+            $data['description'] = null;
+        }
         $data['is_active'] = true;
         $data['show_in_catalog'] = $data['type'] === 'general' ? $request->boolean('show_in_catalog', true) : false;
 
@@ -184,7 +187,8 @@ class SuperAdminController extends Controller
 
         Category::create($data);
         $label = $data['type'] === 'store' ? 'Kategori Toko' : 'Kategori Umum';
-        return back()->with('success', "{$label} baru berhasil ditambahkan!");
+        return redirect()->route('superadmin.categories', ['tab' => $data['type']])
+            ->with('success', "{$label} baru berhasil ditambahkan!");
     }
 
     public function updateCategory(Request $request, int $id)
@@ -199,16 +203,26 @@ class SuperAdminController extends Controller
             'image'             => 'nullable|image|max:2048',
         ]);
 
-        if (!empty($data['slug'])) {
+        if ($data['type'] === 'general') {
+            $baseSlug = Str::slug($data['name']);
+            $data['slug'] = Category::where('slug', $baseSlug)->where('id', '!=', $cat->id)->exists()
+                ? $baseSlug . '-' . rand(10, 99)
+                : $baseSlug;
+            $data['description'] = null;
+        } elseif (!empty($data['slug'])) {
             $data['slug'] = Str::slug($data['slug']);
+        } else {
+            unset($data['slug']);
         }
+
         $data['show_in_catalog'] = $data['type'] === 'general' ? $request->boolean('show_in_catalog') : false;
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('categories', 'public');
         }
 
         $cat->update($data);
-        return back()->with('success', 'Kategori berhasil diperbarui.');
+        return redirect()->route('superadmin.categories', ['tab' => $data['type']])
+            ->with('success', 'Kategori berhasil diperbarui.');
     }
 
     public function toggleCategory(int $id)

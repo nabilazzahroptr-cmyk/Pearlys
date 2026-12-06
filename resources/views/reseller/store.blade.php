@@ -102,7 +102,7 @@ $productsPayload = $realProducts->map(fn ($p) => [
                     </h2>
                     <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#216E4E] text-white text-[10px] font-bold tracking-wide">
                         <i class="fa-solid fa-circle-check text-[10px]"></i>
-                        <span>Reseller Terverifikasi</span>
+                        <span>Seller Terverifikasi</span>
                     </span>
                 </div>
 

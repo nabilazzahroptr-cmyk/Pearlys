@@ -72,7 +72,7 @@
                 <a href="{{ route('reseller.register') }}"
                     class="inline-flex items-center gap-2 border border-[#C9A24B]/60 hover:bg-white/10 text-white px-6 py-2.5 rounded-full text-xs font-semibold transition">
                     <i class="fa-solid fa-store text-[11px] text-[#DFBC72]"></i>
-                    <span>Buka Toko Reseller</span>
+                    <span>Buka Toko Seller</span>
                 </a>
             </div>
 
@@ -116,7 +116,7 @@
             </a>
             <a href="{{ route('reseller.register') }}" class="inline-flex items-center gap-2 border border-[#C9A24B]/60 hover:bg-white/10 text-white px-6 py-2.5 rounded-full text-xs font-semibold transition">
                 <i class="fa-solid fa-store text-[11px] text-[#DFBC72]"></i>
-                <span>Buka Toko Reseller</span>
+                <span>Buka Toko Seller</span>
             </a>
         </div>
     </section>
@@ -250,11 +250,18 @@
                         {{ $p->display_category_name }} • {{ $p->material }}
                     </div>
 
-                    <div class="flex items-center justify-between mt-3 mb-4">
-                        <div class="font-extrabold text-sm text-[#640D14]">
-                            Rp {{ number_format($p->price, 0, ',', '.') }}
+                    <div class="flex items-start justify-between gap-2 mt-3 mb-4">
+                        <div>
+                            <div class="font-extrabold text-sm text-[#640D14]">
+                                Rp {{ number_format($p->price, 0, ',', '.') }}
+                            </div>
+                            @if($p->compare_price && $p->compare_price > $p->price)
+                            <div class="text-[11px] text-[#9A8B86] line-through">
+                                Rp {{ number_format($p->compare_price, 0, ',', '.') }}
+                            </div>
+                            @endif
                         </div>
-                        <div class="text-[11px] font-semibold text-[#5C4E4A] flex items-center gap-1">
+                        <div class="text-[11px] font-semibold text-[#5C4E4A] flex items-center gap-1 shrink-0">
                             <span class="text-[#640D14]">★</span> {{ $p->avgRating() }}
                             <span class="text-[#C8B8AF]">|</span>
                             <span class="text-[#8C7A75] font-normal">{{ $p->sold_count ?? 0 }} terjual</span>
@@ -289,7 +296,7 @@
                 Belum Ada Produk yang Diunggah Seller
             </h3>
             <p class="text-xs sm:text-sm text-[#6E5C57] mt-1.5 max-w-md mx-auto leading-relaxed">
-                Produk perhiasan akan tampil otomatis di sini begitu mitra Reseller mendaftarkan produk di Dashboard Reseller.
+                Produk perhiasan akan tampil otomatis di sini begitu mitra Seller mendaftarkan produk di Dashboard Seller.
             </p>
             <div class="mt-6">
                 <a href="{{ route('reseller.register') }}"

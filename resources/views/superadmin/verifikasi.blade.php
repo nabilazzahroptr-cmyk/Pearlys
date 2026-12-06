@@ -1,5 +1,5 @@
 @extends('layouts.superadmin')
-@section('page_title', 'Verifikasi Pendaftaran Reseller')
+@section('page_title', 'Verifikasi Pendaftaran Seller')
 @section('page_subtitle', 'Pemeriksaan kelengkapan identitas pemilik, data usaha, dokumen pendukung, dan persetujuan pembukaan toko')
 
 @section('header_actions')
@@ -117,7 +117,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="py-10 text-center text-stone-400">Tidak ada data pendaftaran reseller.</td></tr>
+                            <tr><td colspan="6" class="py-10 text-center text-stone-400">Tidak ada data pendaftaran seller.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -254,7 +254,7 @@
                                     @csrf
                                     <input type="hidden" name="status" value="approved">
                                     <button class="w-full py-3 rounded-full bg-[#2E7D57] hover:bg-[#236344] text-white text-xs font-bold shadow transition cursor-pointer">
-                                        <i class="fa-regular fa-circle-check mr-1"></i> Setujui Reseller
+                                        <i class="fa-regular fa-circle-check mr-1"></i> Setujui Seller
                                     </button>
                                 </form>
                                 <button type="button" @click="openRejectModal('rejected')"
@@ -277,7 +277,7 @@
                                     <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
                                     <div>
                                         <div class="font-bold">Pendaftaran Telah Disetujui</div>
-                                        <p class="text-[11px] text-emerald-700 mt-0.5">Toko reseller ini sudah aktif. Pengelolaan lanjutan tersedia di menu Kelola Reseller &amp; Toko.</p>
+                                        <p class="text-[11px] text-emerald-700 mt-0.5">Toko seller ini sudah aktif. Pengelolaan lanjutan tersedia di menu Kelola Seller &amp; Toko.</p>
                                     </div>
                                 </div>
                             </template>
@@ -317,7 +317,7 @@
                         <div>
                             <div class="text-[10px] font-extrabold tracking-widest text-[#B91C1C] uppercase" x-text="`TINDAKAN VERIFIKASI • ${selected.code}`"></div>
                             <h3 class="text-xl font-extrabold text-[#2B0A0F] mt-0.5"
-                                x-text="decisionType === 'rejected' ? 'Tolak Pendaftaran Reseller' : 'Minta Perbaikan Dokumen'"></h3>
+                                x-text="decisionType === 'rejected' ? 'Tolak Pendaftaran Seller' : 'Minta Perbaikan Dokumen'"></h3>
                             <p class="text-xs text-stone-400" x-text="`${selected.store_name} • Pemilik: ${selected.owner_name}`"></p>
                         </div>
                         <button type="button" @click="rejectModal = false" class="text-stone-400 hover:text-[#640D19] text-lg"><i class="fa-solid fa-xmark"></i></button>
@@ -367,7 +367,7 @@
 
                     <div class="bg-[#FDF4F5] border border-[#F2D5D9] rounded-xl p-3 text-[11px] text-[#7A202D] flex gap-2 items-start">
                         <i class="fa-solid fa-circle-info mt-0.5"></i>
-                        <span>Catatan ini akan dikirimkan langsung ke notifikasi pendaftar dan tampil di halaman status verifikasi Reseller.</span>
+                        <span>Catatan ini akan dikirimkan langsung ke notifikasi pendaftar dan tampil di halaman status verifikasi Seller.</span>
                     </div>
 
                     <div class="flex justify-end gap-2.5 pt-2">

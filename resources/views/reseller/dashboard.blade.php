@@ -17,7 +17,7 @@
 {{-- Nama Toko & Lencana Centang Hijau Reseller Terverifikasi --}}
 @section('page_title', $store->store_name)
 @section('title_badge')
-<i class="fa-solid fa-circle-check text-[#216E4E] text-sm" title="Reseller Terverifikasi"></i>
+<i class="fa-solid fa-circle-check text-[#216E4E] text-sm" title="Seller Terverifikasi"></i>
 @endsection
 @section('page_subtitle', 'Dashboard ringkasan toko, pesanan masuk, dan performa penjualan')
 

@@ -46,7 +46,7 @@
             </h1>
 
             <p class="text-sm text-rose-100/80 mt-5 max-w-md leading-relaxed">
-                Kelola verifikasi mitra Reseller, moderasi produk lintas toko, pengawasan transaksi, penanganan pengaduan, hingga laporan pertumbuhan marketplace dalam satu konsol terpadu.
+                Kelola verifikasi mitra Seller, moderasi produk lintas toko, pengawasan transaksi, penanganan pengaduan, hingga laporan pertumbuhan marketplace dalam satu konsol terpadu.
             </p>
         </div>
 

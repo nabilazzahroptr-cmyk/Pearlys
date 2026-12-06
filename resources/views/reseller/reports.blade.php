@@ -299,7 +299,7 @@ usort($realProductRows, fn ($a, $b) => $b['subtotal'] <=> $a['subtotal']);
                             LAPORAN PENJUALAN TOKO — {{ strtoupper($store->store_name) }}
                         </h2>
                         <div class="text-[11px] text-[#7A6A65] mt-0.5">
-                            ID Reseller: {{ $umkmIdCode }} • Periode: {{ $periodLabel }}
+                            ID Seller: {{ $umkmIdCode }} • Periode: {{ $periodLabel }}
                         </div>
                     </div>
                 </div>

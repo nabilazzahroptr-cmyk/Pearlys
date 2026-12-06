@@ -111,7 +111,7 @@ $formattedAddress = implode(', ', $parts);
                     @if($user->role === 'superadmin')
                     PEARLYS SuperAdmin
                     @elseif($isActiveReseller)
-                    PEARLYS Reseller
+                    PEARLYS Seller
                     @else
                     PEARLYS Member
                     @endif
@@ -224,7 +224,7 @@ $formattedAddress = implode(', ', $parts);
                         <i class="fa-solid fa-store"></i>
                     </div>
                     <div>
-                        <div class="font-bold text-sm text-[#231012]">Dashboard Toko Reseller</div>
+                        <div class="font-bold text-sm text-[#231012]">Dashboard Toko Seller</div>
                         <div class="text-[11px] text-[#8E7D78] mt-0.5">Kelola produk &amp; pesanan tokomu</div>
                     </div>
                 </div>
@@ -243,7 +243,7 @@ $formattedAddress = implode(', ', $parts);
                             @if($userStore && $userStore->status === 'pending')
                             Pengajuan toko sedang ditinjau Admin
                             @else
-                            Buka toko reseller di PEARLYS
+                            Buka toko seller di PEARLYS
                             @endif
                         </div>
                     </div>

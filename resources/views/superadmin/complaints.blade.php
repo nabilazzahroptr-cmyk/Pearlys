@@ -16,7 +16,7 @@
         'category'    => $c->category ?? 'Sengketa Transaksi',
         'subject'     => $c->subject,
         'message'     => $c->message,
-        'reporter'    => $c->user->name . ' (' . ucfirst($c->user->role) . ')',
+        'reporter'    => $c->user->name . ' (' . ($c->user->role === 'reseller' ? 'Seller' : ucfirst($c->user->role)) . ')',
         'store_id'    => $c->store_id,
         'store_name'  => $c->store?->store_name ?? 'Platform / Umum',
         'order_no'    => $c->order?->order_number,
@@ -76,7 +76,7 @@
                     </div>
                     <h3 class="font-extrabold text-sm text-[#2B0A0F] mt-2">{{ $c->subject }}</h3>
                     <div class="text-xs text-stone-500 mt-1.5">
-                        Pelapor: {{ $c->user->name }} ({{ ucfirst($c->user->role) }})
+                        Pelapor: {{ $c->user->name }} ({{ $c->user->role === 'reseller' ? 'Seller' : ucfirst($c->user->role) }})
                         @if($c->store) · Terlapor: <strong class="text-stone-700">{{ $c->store->store_name }}</strong>@endif
                     </div>
                 </div>
@@ -139,7 +139,7 @@
 
             <template x-if="!active">
                 <div class="text-center py-8 space-y-3">
-                    <p class="text-xs text-stone-400">Pilih laporan di kiri, atau kirim peringatan langsung ke toko reseller.</p>
+                    <p class="text-xs text-stone-400">Pilih laporan di kiri, atau kirim peringatan langsung ke toko seller.</p>
                     <button type="button" @click="openWarningModal()"
                             class="px-5 py-2.5 rounded-full bg-[#640D19] text-white text-xs font-bold">
                         + Kirim Peringatan ke Seller
@@ -152,7 +152,7 @@
     {{-- Riwayat Peringatan & Klarifikasi dari Reseller (Sinkron 2 Arah) --}}
     @if($warnings->count())
     <div class="bg-white rounded-2xl border border-[#EFE5DC] p-6 shadow-sm space-y-3">
-        <h2 class="font-extrabold text-sm text-[#2B0A0F]">Tinjauan Klarifikasi Peringatan dari Reseller</h2>
+        <h2 class="font-extrabold text-sm text-[#2B0A0F]">Tinjauan Klarifikasi Peringatan dari Seller</h2>
         <div class="grid md:grid-cols-2 gap-3.5 text-xs">
             @foreach($warnings as $w)
                 <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-2xl p-4 space-y-2">
@@ -175,7 +175,7 @@
                         </form>
                         @endif
                     @else
-                        <div class="text-[11px] text-stone-400 italic">Menunggu klarifikasi dari Reseller...</div>
+                        <div class="text-[11px] text-stone-400 italic">Menunggu klarifikasi dari Seller...</div>
                     @endif
                 </div>
             @endforeach

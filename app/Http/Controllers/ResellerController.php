@@ -204,12 +204,14 @@ class ResellerController extends Controller
             'category_id'         => ($hasGeneralCats ? 'required' : 'nullable') . '|exists:categories,id',
             'product_category_id' => 'nullable|integer',
             'new_category_name'   => 'nullable|string|max:100',
-            'material'            => 'nullable|string|max:100',
+            'material'            => 'nullable|string|max:120',
             'purity_karat'        => 'nullable|string|max:50',
             'weight_gram'         => 'required|numeric|min:0.1',
-            'size_spec'           => 'nullable|string|max:80',
-            'certificate_code'    => 'nullable|string|max:80',
+            'size_spec'           => 'nullable|string|max:160',
+            'certificate_code'    => 'nullable|string|max:100',
+            'packaging'           => 'nullable|string|max:160',
             'price'               => 'required|integer|min:1000',
+            'compare_price'       => 'nullable|integer|min:0',
             'stock'               => 'required|integer|min:0',
             'low_stock_threshold' => 'nullable|integer|min:1|max:10000',
             'description'         => 'required|string',
@@ -237,8 +239,12 @@ class ResellerController extends Controller
         $data['store_id']            = $store->id;
         $data['category_id']         = $data['category_id'] ?? null;
         $data['product_category_id'] = $prodCatId;
+        $data['compare_price']       = !empty($data['compare_price']) ? (int) $data['compare_price'] : null;
         $data['low_stock_threshold'] = !empty($data['low_stock_threshold']) ? (int) $data['low_stock_threshold'] : 5;
         $data['material']            = !empty($data['material']) ? $data['material'] : 'Emas 18K & Mutiara';
+        $data['packaging']           = !empty($data['packaging']) ? trim($data['packaging']) : null;
+        $data['certificate_code']    = !empty($data['certificate_code']) ? trim($data['certificate_code']) : null;
+        $data['size_spec']           = !empty($data['size_spec']) ? trim($data['size_spec']) : null;
         $data['slug']                = Str::slug($data['name']) . '-' . rand(1000, 9999);
         $data['sku']                 = 'PRL-' . strtoupper(Str::random(5));
         $data['is_active']           = true;
@@ -272,14 +278,15 @@ class ResellerController extends Controller
             'name'                => 'required|string|max:160',
             'category_id'         => ($hasGeneralCats ? 'required' : 'nullable') . '|exists:categories,id',
             'product_category_id' => 'nullable|integer',
-            'new_category_name'   => 'nullable|string|max:100',
-            'material'            => 'nullable|string|max:100',
+            'material'            => 'nullable|string|max:120',
             'purity_karat'        => 'nullable|string|max:50',
             'weight_gram'         => 'required|numeric|min:0.1',
-            'size_spec'           => 'nullable|string|max:80',
-            'certificate_code'    => 'nullable|string|max:80',
+            'size_spec'           => 'nullable|string|max:160',
+            'certificate_code'    => 'nullable|string|max:100',
+            'packaging'           => 'nullable|string|max:160',
             'price'               => 'required|integer|min:1000',
-            'stock'               => 'required|integer|min:0',
+            'compare_price'       => 'nullable|integer|min:0',
+            'stock'               => 'nullable|integer|min:0',
             'low_stock_threshold' => 'nullable|integer|min:1|max:10000',
             'description'         => 'required|string',
             'image'               => 'nullable|image|max:4096',
@@ -287,19 +294,25 @@ class ResellerController extends Controller
             'category_id.required' => 'Kategori Umum (dari Super Admin) wajib dipilih.',
         ]);
 
-        if (!empty($data['new_category_name'])) {
-            $newCat = ProductCategory::firstOrCreate(
-                ['store_id' => $store->id, 'name' => trim($data['new_category_name'])],
-                ['slug' => Str::slug($data['new_category_name']) . '-' . $store->id . '-' . rand(10, 99), 'is_active' => true]
-            );
-            $data['product_category_id'] = $newCat->id;
-        } elseif (!empty($data['product_category_id'])) {
+        if (!empty($data['product_category_id'])) {
             $ownedCat = ProductCategory::where('store_id', $store->id)->find($data['product_category_id']);
             $data['product_category_id'] = $ownedCat ? $ownedCat->id : null;
         } else {
             $data['product_category_id'] = null;
         }
-        unset($data['new_category_name']);
+
+        if (!isset($data['stock']) || $data['stock'] === null) {
+            unset($data['stock']);
+        }
+        if (!isset($data['low_stock_threshold']) || $data['low_stock_threshold'] === null) {
+            unset($data['low_stock_threshold']);
+        }
+
+        $data['compare_price']    = !empty($data['compare_price']) ? (int) $data['compare_price'] : null;
+        $data['material']         = !empty($data['material']) ? trim($data['material']) : ($product->material ?: 'Emas 18K & Mutiara');
+        $data['packaging']        = !empty($data['packaging']) ? trim($data['packaging']) : null;
+        $data['certificate_code'] = !empty($data['certificate_code']) ? trim($data['certificate_code']) : null;
+        $data['size_spec']        = !empty($data['size_spec']) ? trim($data['size_spec']) : null;
 
         if (isset($data['low_stock_threshold'])) {
             $data['low_stock_threshold'] = max(1, (int) $data['low_stock_threshold']);
@@ -976,7 +989,7 @@ class ResellerController extends Controller
         foreach (User::where('role', 'superadmin')->get() as $admin) {
             AppNotification::send(
                 $admin->id,
-                'Toko Reseller Dihapus Permanen',
+                'Toko Seller Dihapus Permanen',
                 "Pemilik {$user->name} telah menghapus toko \"{$storeName}\". Akun kembali menjadi Customer.",
                 'umkm',
                 route('superadmin.stores')

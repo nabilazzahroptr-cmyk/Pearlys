@@ -262,7 +262,7 @@ $filterUrl = function (string $key, ?string $value) {
                         </span>
                         @else
                         <span class="absolute top-3 left-3 bg-[#C8A14B] text-[#2A1517] text-[10px] font-semibold px-3 py-1 rounded-full shadow-sm">
-                            Produk Reseller
+                            Produk Seller
                         </span>
                         @endif
                 </div>
@@ -288,12 +288,19 @@ $filterUrl = function (string $key, ?string $value) {
                         @endif
                     </div>
 
-                    <!-- Harga Produk, Rating Asli, & Jumlah Terjual -->
-                    <div class="flex items-center justify-between mt-3">
-                        <span class="font-extrabold text-sm text-[#680B16]">
-                            Rp {{ number_format($p->price, 0, ',', '.') }}
-                        </span>
-                        <span class="text-xs font-semibold text-[#3A2628] flex items-center gap-1">
+                    <!-- Harga Produk (+ Harga Coret), Rating Asli, & Jumlah Terjual -->
+                    <div class="flex items-start justify-between gap-2 mt-3">
+                        <div>
+                            <div class="font-extrabold text-sm text-[#680B16]">
+                                Rp {{ number_format($p->price, 0, ',', '.') }}
+                            </div>
+                            @if($p->compare_price && $p->compare_price > $p->price)
+                            <div class="text-[11px] text-[#9A8B86] line-through">
+                                Rp {{ number_format($p->compare_price, 0, ',', '.') }}
+                            </div>
+                            @endif
+                        </div>
+                        <span class="text-xs font-semibold text-[#3A2628] flex items-center gap-1 shrink-0">
                             <span class="text-[#680B16]">★</span> {{ $p->avgRating() }}
                             <span class="text-[10px] font-normal text-[#8E7D78]">({{ $p->sold_count ?? 0 }} terjual)</span>
                         </span>
@@ -341,7 +348,7 @@ $filterUrl = function (string $key, ?string $value) {
                 <!-- Pesan standar e-commerce jika belum ada seller yang memposting produk -->
                 <p class="font-bold text-base text-[#231012]">Belum Ada Produk yang Diposting Seller</p>
                 <p class="text-xs text-[#8E7D78] mt-1.5 max-w-md mx-auto leading-relaxed">
-                    Katalog perhiasan akan otomatis tampil di sini setelah Seller/Reseller memposting produk beserta fotonya.
+                    Katalog perhiasan akan otomatis tampil di sini setelah Seller memposting produk beserta fotonya.
                 </p>
                 <a href="{{ route('reseller.register') }}"
                     class="mt-5 inline-flex items-center gap-2 bg-[#680B16] text-white text-xs font-semibold px-6 py-2.5 rounded-full hover:bg-[#4F0811] transition shadow-sm">

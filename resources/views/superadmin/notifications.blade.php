@@ -1,6 +1,6 @@
 @extends('layouts.superadmin')
 @section('page_title', 'Pusat Notifikasi Platform')
-@section('page_subtitle', 'Pemberitahuan real-time pendaftaran reseller, penambahan produk, pengaduan, dan peringatan sistem')
+@section('page_subtitle', 'Pemberitahuan real-time pendaftaran seller, penambahan produk, pengaduan, dan peringatan sistem')
 
 @section('header_actions')
     @if($notifications->count() > 0)

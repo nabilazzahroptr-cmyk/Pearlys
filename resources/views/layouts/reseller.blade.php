@@ -102,7 +102,7 @@
             </div>
             <div class="min-w-0">
                 <div class="text-xs font-bold text-white truncate">{{ auth()->user()->name }}</div>
-                <div class="text-[10px] text-[#E6B8BE]">Reseller Terverifikasi</div>
+                <div class="text-[10px] text-[#E6B8BE]">Seller Terverifikasi</div>
             </div>
         </a>
     </div>

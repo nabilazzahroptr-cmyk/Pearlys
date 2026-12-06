@@ -35,12 +35,16 @@
         'product_category_id' => $p->product_category_id ?? '',
         'category_name'       => $p->display_category_name,
         'price'               => $p->price,
+        'compare_price'       => $p->compare_price ?? '',
         'price_formatted'     => 'Rp ' . number_format($p->price, 0, ',', '.'),
         'stock'               => $p->stock,
         'low_stock_threshold' => $p->low_stock_threshold ?? 5,
         'sold_count'          => $p->sold_count ?? 0,
         'weight_gram'         => $p->weight_gram,
         'material'            => $p->material ?? '',
+        'packaging'           => $p->packaging ?? '',
+        'certificate_code'    => $p->certificate_code ?? '',
+        'size_spec'           => $p->size_spec ?? '',
         'description'         => $p->description ?? '',
         'is_active'           => (bool) $p->is_active,
         'image_url'           => $p->image ? asset('storage/' . $p->image) : null,
@@ -273,9 +277,16 @@
                             </div>
                         </td>
 
-                        <!-- Harga -->
-                        <td class="px-4 py-4 font-extrabold text-[13px] text-[#231012] whitespace-nowrap">
-                            Rp {{ number_format($p->price, 0, ',', '.') }}
+                        <!-- Harga (+ Harga Coret jika ada) -->
+                        <td class="px-4 py-4 whitespace-nowrap">
+                            <div class="font-extrabold text-[13px] text-[#231012]">
+                                Rp {{ number_format($p->price, 0, ',', '.') }}
+                            </div>
+                            @if($p->compare_price && $p->compare_price > $p->price)
+                                <div class="text-[10px] text-stone-400 line-through">
+                                    Rp {{ number_format($p->compare_price, 0, ',', '.') }}
+                                </div>
+                            @endif
                         </td>
 
                         <!-- Stok & Batas Notifikasi + Tombol Quick Restok -->
@@ -290,12 +301,8 @@
                                     <span class="px-2 py-0.5 rounded-full bg-[#FDF5E2] text-[#9A6510] text-[10px] font-bold">Menipis</span>
                                 @endif
                             </div>
-                            <div class="flex items-center gap-2 mt-1">
+                            <div class="mt-1">
                                 <span class="text-[10px] text-[#8E7D78]">Batas notif: ≤ {{ $threshold }} pcs</span>
-                                <button type="button" @click="openStock({{ $p->id }})"
-                                        class="text-[10px] font-bold text-[#680B16] hover:underline cursor-pointer">
-                                    + Restok / Batas
-                                </button>
                             </div>
                         </td>
 
@@ -367,7 +374,7 @@
     <div x-show="modalOpen" x-cloak x-transition.opacity.duration.200ms @click.self="modalOpen = false"
          class="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
 
-        <div class="bg-white w-full max-w-[540px] rounded-[24px] shadow-2xl border border-[#EFE5DC] p-7 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white w-full max-w-[600px] rounded-[24px] shadow-2xl border border-[#EFE5DC] p-7 space-y-5 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-start pb-3.5 border-b border-[#F2E9E1]">
                 <div>
                     <h3 class="text-lg font-extrabold text-[#231012] tracking-tight" x-text="isEdit ? 'Edit Produk' : 'Tambah Produk Baru'"></h3>
@@ -414,22 +421,20 @@
                            class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
                 </div>
 
-                <!-- Kategori Umum (Super Admin) -->
-                <div>
-                    <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Kategori Umum (Gelang, Kalung, dll.) {{ $generalCategories->isNotEmpty() ? '*' : '' }}</label>
-                    <select name="category_id" x-model="form.category_id" @required($generalCategories->isNotEmpty())
-                            class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-3.5 text-xs sm:text-sm text-[#231012] focus:outline-none cursor-pointer">
-                        <option value="">-- Pilih Kategori Umum --</option>
-                        @foreach($generalCategories as $gc)
-                            <option value="{{ $gc->id }}">{{ $gc->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Kategori Produk Toko (Dibuat oleh Reseller: Tali, Rantai, dll.) -->
+                <!-- 2 Dropdown Kategori Sejajar: Kategori Umum (Super Admin) & Kategori Produk Toko (Seller) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Kategori Produk Toko (Tali, Rantai, dll.)</label>
+                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Kategori Umum (Super Admin) {{ $generalCategories->isNotEmpty() ? '*' : '' }}</label>
+                        <select name="category_id" x-model="form.category_id" @required($generalCategories->isNotEmpty())
+                                class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-3.5 text-xs sm:text-sm text-[#231012] focus:outline-none cursor-pointer">
+                            <option value="">-- Pilih Kategori Umum --</option>
+                            @foreach($generalCategories as $gc)
+                                <option value="{{ $gc->id }}">{{ $gc->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Kategori Produk Toko</label>
                         <select name="product_category_id" x-model="form.product_category_id"
                                 class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-3.5 text-xs sm:text-sm text-[#231012] focus:outline-none cursor-pointer">
                             <option value="">-- Pilih Kategori Toko --</option>
@@ -438,34 +443,71 @@
                             @endforeach
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Atau Buat Kategori Toko Baru</label>
-                        <input type="text" name="new_category_name" x-model="form.new_category_name" placeholder="Contoh: Tali / Rantai / Liontin"
-                               class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
-                    </div>
                 </div>
 
-                <!-- Harga, Stok, Berat, Batas Notifikasi Stok Menipis -->
-                <div class="grid grid-cols-2 gap-3.5">
+                <!-- Harga Jual & Harga Coret (Tampilan Harga Dicoret) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Harga (Rp) *</label>
+                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Harga Jual Sebenarnya (Rp) *</label>
                         <input type="number" name="price" x-model="form.price" min="1000" required placeholder="250000"
                                class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5" x-text="isEdit ? 'Stok Saat Ini *' : 'Stok Awal *'"></label>
-                        <input type="number" name="stock" x-model="form.stock" min="0" required placeholder="20"
+                        <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Harga Coret (Rp) <span class="text-stone-400 font-normal">(Opsional)</span></label>
+                        <input type="number" name="compare_price" x-model="form.compare_price" min="0" placeholder="Contoh: 350000"
                                class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
+                        <div class="text-[10px] text-[#8E7D78] mt-1">Hanya tampilan harga dicoret (isi lebih besar dari harga jual)</div>
                     </div>
+                </div>
+
+                <!-- Stok & Batas Stok (hanya saat Tambah Produk; saat Edit cukup lewat ikon Restok/Batas) + Berat -->
+                <div class="grid grid-cols-1 gap-3.5" :class="isEdit ? 'sm:grid-cols-1' : 'sm:grid-cols-3'">
+                    <template x-if="!isEdit">
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Stok Awal *</label>
+                            <input type="number" name="stock" x-model="form.stock" min="0" required placeholder="20"
+                                   class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
+                        </div>
+                    </template>
+                    <template x-if="!isEdit">
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#B47A14] mb-1.5">Batas Stok Menipis *</label>
+                            <input type="number" name="low_stock_threshold" x-model="form.low_stock_threshold" min="1" required placeholder="5"
+                                   class="w-full h-11 bg-[#FDF8EA] border border-[#E5C982] focus:border-[#B47A14] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
+                        </div>
+                    </template>
                     <div>
                         <label class="block text-[11px] font-bold text-[#3A1E21] mb-1.5">Berat (gram) *</label>
-                        <input type="number" step="0.1" min="0.1" name="weight_gram" x-model="form.weight_gram" required placeholder="5"
+                        <input type="number" step="0.1" min="0.1" name="weight_gram" x-model="form.weight_gram" required placeholder="3.5"
                                class="w-full h-11 bg-[#FAF6F0] border border-[#E6DACF] focus:border-[#680B16] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-[#B47A14] mb-1.5">Batas Notif Stok Menipis *</label>
-                        <input type="number" name="low_stock_threshold" x-model="form.low_stock_threshold" min="1" required placeholder="5"
-                               class="w-full h-11 bg-[#FDF8EA] border border-[#E5C982] focus:border-[#B47A14] rounded-[12px] px-4 text-xs sm:text-sm text-[#231012] focus:outline-none">
+                </div>
+
+                <!-- Spesifikasi Perhiasan: Material, Kemasan, Kode Keaslian, & Pilihan Diameter/Ukuran -->
+                <div class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-2xl p-4 space-y-3">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#680B16]">Spesifikasi &amp; Varian Produk (Tampil di Detail Produk)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#3A1E21] mb-1">Material</label>
+                            <input type="text" name="material" x-model="form.material" placeholder="Contoh: Emas 18K & Mutiara"
+                                   class="w-full h-10 bg-white border border-[#E6DACF] focus:border-[#680B16] rounded-xl px-3.5 text-xs text-[#231012] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#3A1E21] mb-1">Kemasan</label>
+                            <input type="text" name="packaging" x-model="form.packaging" placeholder="Contoh: Kotak Beludru & Sertifikat Resmi"
+                                   class="w-full h-10 bg-white border border-[#E6DACF] focus:border-[#680B16] rounded-xl px-3.5 text-xs text-[#231012] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#3A1E21] mb-1">Kode Keaslian</label>
+                            <input type="text" name="certificate_code" x-model="form.certificate_code" placeholder="Contoh: Resmi Pearlys / GIA-2026"
+                                   class="w-full h-10 bg-white border border-[#E6DACF] focus:border-[#680B16] rounded-xl px-3.5 text-xs text-[#231012] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#3A1E21] mb-1">Pilihan Diameter / Ukuran</label>
+                            <input type="text" name="size_spec" x-model="form.size_spec" placeholder="Contoh: 38 cm, 42 cm, 45 cm"
+                                   class="w-full h-10 bg-white border border-[#E6DACF] focus:border-[#680B16] rounded-xl px-3.5 text-xs text-[#231012] focus:outline-none">
+                            <div class="text-[10px] text-[#8E7D78] mt-1">Pisahkan dengan koma (,) untuk beberapa pilihan ukuran</div>
+                        </div>
                     </div>
                 </div>
 
@@ -551,40 +593,34 @@
             <div class="bg-[#680B16] text-white px-6 py-4 flex justify-between items-center">
                 <div>
                     <h3 class="font-extrabold text-base">Kelola Kategori Produk Toko</h3>
-                    <p class="text-[11px] text-rose-200/80 mt-0.5">Kategori produk ini dibuat khusus oleh toko Anda dan tampil pada filter produk customer</p>
+                    <p class="text-[11px] text-rose-200/80 mt-0.5">Kategori produk ini dibuat khusus oleh toko Anda dan tampil di halaman toko seller</p>
                 </div>
                 <button type="button" @click="catModalOpen = false" class="text-white/80 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
 
             <div class="p-6 space-y-5 overflow-y-auto text-xs">
-                <!-- Form Tambah Kategori Produk Baru -->
-                <form action="{{ route('reseller.product_categories.store') }}" method="POST" enctype="multipart/form-data"
+                <!-- Form Tambah Kategori Produk Baru (Tanpa Upload Gambar) -->
+                <form action="{{ route('reseller.product_categories.store') }}" method="POST"
                       class="bg-[#FAF6F1] border border-[#EAE0D5] rounded-2xl p-4 space-y-3">
                     @csrf
-                    <div class="font-bold text-[#680B16]">+ Tambah Kategori Produk Baru</div>
-                    <div class="grid sm:grid-cols-2 gap-3">
-                        <input type="text" name="name" required placeholder="Nama kategori (mis. Kalung Mutiara)"
-                               class="bg-white border border-[#E6DACF] rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#680B16]">
-                        <input type="file" name="image" accept="image/*"
-                               class="bg-white border border-[#E6DACF] rounded-xl px-3 py-2 text-[11px] text-stone-500">
+                    <div class="font-bold text-[#680B16]">Tambah Kategori Produk Baru</div>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" name="name" required placeholder="Nama kategori (mis. Tali, Rantai, Gen Z Style)"
+                               class="flex-1 bg-white border border-[#E6DACF] rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#680B16]">
+                        <button type="submit" class="px-5 py-2.5 rounded-full bg-[#680B16] hover:bg-[#4F0811] text-white font-bold shadow-sm transition cursor-pointer shrink-0">
+                            Simpan Kategori
+                        </button>
                     </div>
-                    <button type="submit" class="px-5 py-2 rounded-full bg-[#680B16] hover:bg-[#4F0811] text-white font-bold shadow-sm transition cursor-pointer">
-                        Simpan Kategori Produk
-                    </button>
                 </form>
 
-                <!-- Daftar Kategori Produk Milik Reseller -->
+                <!-- Daftar Kategori Produk Milik Seller -->
                 <div class="space-y-2.5">
                     <div class="font-bold text-[#231012]">Daftar Kategori Produk Anda ({{ $productCategories->count() }})</div>
                     @forelse($productCategories as $pc)
                         <div class="border border-[#EFE5DC] rounded-2xl p-3.5 flex items-center justify-between gap-3 bg-white">
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-10 h-10 rounded-xl bg-[#FAF6F1] border border-[#EAE0D5] overflow-hidden flex items-center justify-center shrink-0">
-                                    @if($pc->image)
-                                        <img src="{{ asset('storage/' . $pc->image) }}" class="w-full h-full object-cover">
-                                    @else
-                                        <i class="fa-solid fa-tag text-[#680B16]/50"></i>
-                                    @endif
+                                <div class="w-9 h-9 rounded-xl bg-[#FAF6F1] border border-[#EAE0D5] flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-tag text-[#680B16]/70"></i>
                                 </div>
                                 <div class="min-w-0">
                                     <div class="font-bold text-[#231012] truncate">{{ $pc->name }}</div>
@@ -720,7 +756,8 @@ function productManager() {
         stockThreshold: 5,
         form: {
             sku: '', is_active: true, name: '', category_id: config.firstGeneralCategoryId || '', product_category_id: config.firstCategoryId || '',
-            new_category_name: '', price: '', stock: '', weight_gram: '', low_stock_threshold: 5,
+            new_category_name: '', price: '', compare_price: '', stock: '', weight_gram: '', low_stock_threshold: 5,
+            material: '', packaging: '', certificate_code: '', size_spec: '',
             description: '', image_name: ''
         },
         openCreate() {
@@ -730,7 +767,8 @@ function productManager() {
             this.fileName = '';
             this.form = {
                 sku: '', is_active: true, name: '', category_id: config.firstGeneralCategoryId || '', product_category_id: config.firstCategoryId || '',
-                new_category_name: '', price: '', stock: '', weight_gram: '', low_stock_threshold: 5,
+                new_category_name: '', price: '', compare_price: '', stock: '', weight_gram: '', low_stock_threshold: 5,
+                material: '', packaging: '', certificate_code: '', size_spec: '',
                 description: '', image_name: ''
             };
             this.modalOpen = true;
@@ -746,8 +784,10 @@ function productManager() {
                 sku: p.sku, is_active: p.is_active, name: p.name,
                 category_id: p.category_id || '',
                 product_category_id: p.product_category_id || '',
-                new_category_name: '', price: p.price, stock: p.stock,
+                new_category_name: '', price: p.price, compare_price: p.compare_price || '', stock: p.stock,
                 weight_gram: p.weight_gram, low_stock_threshold: p.low_stock_threshold || 5,
+                material: p.material || '', packaging: p.packaging || '',
+                certificate_code: p.certificate_code || '', size_spec: p.size_spec || '',
                 description: p.description, image_name: p.image_name
             };
             this.modalOpen = true;

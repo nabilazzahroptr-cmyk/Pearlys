@@ -146,6 +146,7 @@ Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(functi
     Route::get('/bantuan-notifikasi', [CustomerController::class, 'helpNotifications'])->name('help');
     Route::post('/bantuan', [CustomerController::class, 'submitComplaint'])->name('help.store');
     Route::post('/notifikasi/baca-semua', [CustomerController::class, 'readAllNotifications'])->name('notif.read');
+    Route::delete('/notifikasi/{id}', [CustomerController::class, 'deleteNotification'])->name('notif.delete');
 });
 
 // ==================== RESELLER (SELLER UMKM CENTER) ====================
