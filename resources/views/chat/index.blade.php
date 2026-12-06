@@ -4,7 +4,7 @@
 @section('content')
 <div class="{{ $isResellerMode ? '' : 'max-w-6xl mx-auto px-4 my-8' }}">
     <div class="bg-white rounded-3xl border border-[#EFE5DC] shadow-sm overflow-hidden grid md:grid-cols-3 h-[600px]"
-         x-data="chatApp({{ $activeId ?? 'null' }})">
+         x-data="chatApp({{ $activeId ?? 'null' }}, @js($conversations->pluck('unread_count', 'id')))">
 
         {{-- Daftar Percakapan (Kiri) --}}
         <div class="border-r border-[#EFE5DC] flex flex-col">
@@ -18,9 +18,15 @@
                     <button @click="selectConversation({{ $c->id }}, '{{ addslashes($partnerName) }}')"
                             :class="activeId === {{ $c->id }} ? 'bg-[#FAF6F1] border-l-4 border-[#6D0F1B]' : 'hover:bg-[#FAF6F1]/60'"
                             class="w-full text-left p-4 transition">
-                        <div class="flex justify-between items-center">
+                        <div class="flex justify-between items-center gap-2">
                             <strong class="text-sm text-[#3A050C] truncate">{{ $partnerName }}</strong>
-                            <span class="text-[10px] text-stone-400">{{ $c->last_message_at?->diffForHumans() }}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span x-show="(unreadMap[{{ $c->id }}] || 0) > 0"
+                                      x-text="unreadMap[{{ $c->id }}] > 99 ? '99+' : unreadMap[{{ $c->id }}]"
+                                      x-cloak
+                                      class="bg-[#6D0F1B] text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1.5 rounded-full inline-flex items-center justify-center"></span>
+                                <span class="text-[10px] text-stone-400">{{ $c->last_message_at?->diffForHumans() }}</span>
+                            </div>
                         </div>
                         <p class="text-xs text-stone-500 truncate mt-1">
                             {{ $c->latestMessage->body ?? ($c->latestMessage?->attachment ? '📷 Mengirim foto' : 'Mulai percakapan...') }}
@@ -105,10 +111,16 @@
 </div>
 
 <script>
-function chatApp(initialId) {
+function chatApp(initialId, initialUnreadMap) {
     return {
         activeId: initialId, partnerName: '', messages: [], product: null, newBody: '', fileName: '', sending: false, timer: null,
+        unreadMap: initialUnreadMap || {},
         init() {
+            window.addEventListener('reseller-chat-unread', (e) => {
+                if (e.detail && e.detail.per_conversation) {
+                    this.unreadMap = e.detail.per_conversation;
+                }
+            });
             if (this.activeId) this.loadMessages(true);
             this.timer = setInterval(() => { if (this.activeId) this.loadMessages(false); }, 2500);
         },
@@ -122,6 +134,12 @@ function chatApp(initialId) {
             const data = await res.json();
             this.messages = data.messages;
             this.product = data.product;
+            if (this.unreadMap[this.activeId]) {
+                delete this.unreadMap[this.activeId];
+            }
+            if (typeof window.refreshResellerChatBadge === 'function') {
+                window.refreshResellerChatBadge();
+            }
             if (scrollBottom || data.messages.length > prevCount) {
                 this.$nextTick(() => { const box = document.getElementById('chatBox'); if (box) box.scrollTop = box.scrollHeight; });
             }

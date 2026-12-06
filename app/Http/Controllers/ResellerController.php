@@ -172,7 +172,7 @@ class ResellerController extends Controller
 
         $store = $this->myStore();
         $data['store_id']  = $store->id;
-        $data['material']  = $data['material'] ?: 'Emas 18K & Mutiara';
+        $data['material']  = !empty($data['material']) ? $data['material'] : 'Emas 18K & Mutiara';
         $data['slug']      = Str::slug($data['name']) . '-' . rand(1000, 9999);
         $data['sku']       = 'PRL-' . strtoupper(Str::random(5));
         $data['is_active'] = true;

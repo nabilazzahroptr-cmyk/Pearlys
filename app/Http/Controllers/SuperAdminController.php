@@ -739,4 +739,140 @@ class SuperAdminController extends Controller
 
         return view('superadmin.help', compact('tickets', 'status', 'search', 'counts'));
     }
+
+    // 11. KELOLA KONTEN BERANDA, TEKS BERJALAN, TENTANG KAMI & FOOTER
+    public function siteContent()
+    {
+        $cms = MarketplaceSetting::getAllMap();
+        $tickerItems = json_decode($cms['ticker_items'] ?? '[]', true);
+        if (!is_array($tickerItems)) {
+            $tickerItems = [];
+        }
+
+        return view('superadmin.content', compact('cms', 'tickerItems'));
+    }
+
+    public function updateHomeContent(Request $request)
+    {
+        $request->validate([
+            'ticker_items'       => 'nullable|array',
+            'ticker_items.*'     => 'nullable|string|max:180',
+            'hero_badge'         => 'nullable|string|max:120',
+            'hero_title'         => 'nullable|string|max:200',
+            'hero_description'   => 'nullable|string|max:1000',
+            'hero_image'         => 'nullable|image|max:4096',
+            'hero_stat1_title'   => 'nullable|string|max:60',
+            'hero_stat1_sub'     => 'nullable|string|max:80',
+            'hero_stat2_title'   => 'nullable|string|max:60',
+            'hero_stat2_sub'     => 'nullable|string|max:80',
+            'hero_stat3_title'   => 'nullable|string|max:60',
+            'hero_stat3_sub'     => 'nullable|string|max:80',
+            'promo_badge'        => 'nullable|string|max:120',
+            'promo_title'        => 'nullable|string|max:200',
+            'promo_description'  => 'nullable|string|max:1000',
+            'promo_voucher_code' => 'nullable|string|max:50',
+        ]);
+
+        // Simpan daftar teks berjalan (hanya yang tidak kosong)
+        $cleanTickers = collect($request->input('ticker_items', []))
+            ->map(fn($t) => trim((string) $t))
+            ->filter(fn($t) => $t !== '')
+            ->values()
+            ->all();
+        MarketplaceSetting::setVal('ticker_items', json_encode($cleanTickers, JSON_UNESCAPED_UNICODE));
+
+        // Upload atau hapus foto Hero Banner
+        if ($request->boolean('remove_hero_image')) {
+            MarketplaceSetting::setVal('hero_image', '');
+        } elseif ($request->hasFile('hero_image')) {
+            $path = $request->file('hero_image')->store('site_content', 'public');
+            MarketplaceSetting::setVal('hero_image', $path);
+        }
+
+        $textFields = [
+            'hero_badge', 'hero_title', 'hero_description',
+            'hero_stat1_title', 'hero_stat1_sub',
+            'hero_stat2_title', 'hero_stat2_sub',
+            'hero_stat3_title', 'hero_stat3_sub',
+            'promo_badge', 'promo_title', 'promo_description', 'promo_voucher_code',
+        ];
+
+        foreach ($textFields as $field) {
+            MarketplaceSetting::setVal($field, trim((string) $request->input($field, '')));
+        }
+        MarketplaceSetting::setVal('promo_active', $request->boolean('promo_active') ? '1' : '0');
+
+        return back()->with('success', 'Konten Beranda & Teks Berjalan berhasil diperbarui!');
+    }
+
+    public function updateAboutContent(Request $request)
+    {
+        $request->validate([
+            'about_label'         => 'nullable|string|max:100',
+            'about_title'         => 'nullable|string|max:200',
+            'about_subtitle'      => 'nullable|string|max:1000',
+            'about_image'         => 'nullable|image|max:4096',
+            'about_story_label'   => 'nullable|string|max:100',
+            'about_story_title'   => 'nullable|string|max:200',
+            'about_story_content' => 'nullable|string|max:5000',
+            'about_stat1_value'   => 'nullable|string|max:40',
+            'about_stat1_label'   => 'nullable|string|max:80',
+            'about_stat2_value'   => 'nullable|string|max:40',
+            'about_stat2_label'   => 'nullable|string|max:80',
+            'about_stat3_value'   => 'nullable|string|max:40',
+            'about_stat3_label'   => 'nullable|string|max:80',
+            'about_card1_title'   => 'nullable|string|max:120',
+            'about_card1_desc'    => 'nullable|string|max:500',
+            'about_card2_title'   => 'nullable|string|max:120',
+            'about_card2_desc'    => 'nullable|string|max:500',
+            'about_card3_title'   => 'nullable|string|max:120',
+            'about_card3_desc'    => 'nullable|string|max:500',
+        ]);
+
+        if ($request->boolean('remove_about_image')) {
+            MarketplaceSetting::setVal('about_image', '');
+        } elseif ($request->hasFile('about_image')) {
+            $path = $request->file('about_image')->store('site_content', 'public');
+            MarketplaceSetting::setVal('about_image', $path);
+        }
+
+        $fields = [
+            'about_label', 'about_title', 'about_subtitle',
+            'about_story_label', 'about_story_title', 'about_story_content',
+            'about_stat1_value', 'about_stat1_label',
+            'about_stat2_value', 'about_stat2_label',
+            'about_stat3_value', 'about_stat3_label',
+            'about_card1_title', 'about_card1_desc',
+            'about_card2_title', 'about_card2_desc',
+            'about_card3_title', 'about_card3_desc',
+        ];
+
+        foreach ($fields as $field) {
+            MarketplaceSetting::setVal($field, trim((string) $request->input($field, '')));
+        }
+
+        // Sinkronkan key legacy about_us
+        MarketplaceSetting::setVal('about_us', trim((string) $request->input('about_story_content', '')));
+
+        return back()->with('success', 'Konten halaman Tentang Kami berhasil diperbarui!');
+    }
+
+    public function updateFooterBlogContent(Request $request)
+    {
+        $request->validate([
+            'blog_label'         => 'nullable|string|max:100',
+            'blog_title'         => 'nullable|string|max:150',
+            'footer_since'       => 'nullable|string|max:60',
+            'footer_description' => 'nullable|string|max:500',
+            'footer_email'       => 'nullable|string|max:120',
+            'footer_whatsapp'    => 'nullable|string|max:60',
+            'footer_address'     => 'nullable|string|max:500',
+        ]);
+
+        foreach (['blog_label', 'blog_title', 'footer_since', 'footer_description', 'footer_email', 'footer_whatsapp', 'footer_address'] as $field) {
+            MarketplaceSetting::setVal($field, trim((string) $request->input($field, '')));
+        }
+
+        return back()->with('success', 'Pengaturan Header Blog & Footer berhasil diperbarui!');
+    }
 }

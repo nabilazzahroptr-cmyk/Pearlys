@@ -1,322 +1,197 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk &amp; Daftar Akun — PEARLYS</title>
-
-    <!-- Tailwind CSS (CDN), Alpine.js (animasi geser tab & mata password), Font Awesome, & Plus Jakarta Sans -->
+    <title>Masuk & Daftar Akun — Pearlys</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Gaya dasar, autofill krem lembut, & animasi geser mulus antara tab Masuk dan Daftar Akun -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-
-        [x-cloak] {
-            display: none !important;
-        }
-
-        /* Menjaga warna krem lembut tetap konsisten saat browser melakukan autofill */
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
         input:-webkit-autofill,
         input:-webkit-autofill:hover,
         input:-webkit-autofill:focus {
-            -webkit-box-shadow: 0 0 0px 1000px #FAF6F0 inset;
-            -webkit-text-fill-color: #231012;
+            -webkit-box-shadow: 0 0 0px 1000px #FAF6F1 inset;
+            -webkit-text-fill-color: #44403c;
             transition: background-color 5000s ease-in-out 0s;
         }
-
-        /* Viewport swipe melebar ke tepi kartu dengan gradasi halus di kiri-kanan */
+        /* Viewport melebar ke tepi card dengan gradasi halus di sisi kiri & kanan agar tidak ada garis potong petak */
         .swipe-viewport {
             overflow: hidden;
             margin-left: -2rem;
             margin-right: -2rem;
             padding-top: 4px;
-            padding-bottom: 6px;
-            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
-            mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
-            transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+            padding-bottom: 4px;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+            transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
         }
-
         .swipe-track {
+            transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+        .swipe-pill {
             transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
-
-        .swipe-pill {
-            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-            will-change: transform;
-        }
-
+        /* Blur hanya pada item input/teks/tombol, bukan pada kotak wrapper */
         .swipe-item {
-            transition: filter 0.28s ease, opacity 0.28s ease;
+            transition: filter 0.32s ease, opacity 0.32s ease;
             will-change: filter, opacity;
         }
-
         .blur-fields .swipe-item {
-            filter: blur(3px);
+            filter: blur(4px);
             opacity: 0.55;
         }
     </style>
 </head>
-
-<!-- Latar belakang penuh marun pekat PEARLYS (#680B16) -->
-<body class="bg-[#680B16] min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+<body class="bg-[#6D0F1B] min-h-screen flex flex-col items-center justify-center p-4">
 
     @php
-        // Menentukan tab awal yang aktif ('login' atau 'register') dari route atau input sebelumnya
         $defaultTab = old('auth_mode') ?? ($initialTab ?? 'login');
     @endphp
 
-    {{-- =====================================================================
-         KARTU PUTIH UTAMA MASUK & DAFTAR AKUN (SESUAI DESAIN PEARLYS)
-    ===================================================================== --}}
-    <div class="bg-white w-full max-w-[430px] rounded-[24px] shadow-[0_20px_50px_rgba(30,2,6,0.35)] px-8 py-9"
-        x-data="authSwipe('{{ $defaultTab }}')"
-        @touchstart="startX = $event.touches[0].clientX"
-        @touchend="handleSwipe($event.changedTouches[0].clientX)">
+    <div class="bg-white w-full max-w-[410px] rounded-[28px] shadow-2xl p-8"
+         x-data="authSwipe('{{ $defaultTab }}')"
+         @touchstart="startX = $event.touches[0].clientX"
+         @touchend="handleSwipe($event.changedTouches[0].clientX)">
 
-        <!-- Header Judul & Subjudul di Tengah -->
+        {{-- Judul Tetap Tajam (Tidak Ikut Ngeblur) --}}
         <div class="text-center mb-6">
-            <h1 class="text-[26px] font-extrabold text-[#680B16] tracking-tight"
+            <h1 class="text-2xl font-bold text-[#6D0F1B]"
                 x-text="tab === 'login' ? 'Masuk Akun' : 'Daftar Akun'"></h1>
-            <p class="text-xs text-[#7A5458] mt-1.5"
-                x-text="tab === 'login' ? 'Masukkan email dan password akun PEARLYS Anda.' : 'Lengkapi data di bawah untuk membuat akun PEARLYS.'"></p>
+            <p class="text-xs text-stone-400 mt-1"
+               x-text="tab === 'login' ? 'Masukkan email dan password akun Pearlys Anda.' : 'Lengkapi data di bawah untuk mulai berbelanja di Pearlys.'"></p>
         </div>
 
-        <!-- Tombol Switcher Pill "Masuk" | "Daftar Akun" dengan indikator marun meluncur -->
-        <div class="relative bg-[#F3E6E0] border border-[#E6D4CC] p-1 rounded-full grid grid-cols-2 mb-6 text-xs font-bold select-none">
-            <!-- Kapsul aktif warna marun pekat yang bergeser mulus -->
-            <div class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-[#680B16] rounded-full shadow-md swipe-pill"
-                :class="tab === 'register' ? 'translate-x-full' : 'translate-x-0'"></div>
+        {{-- Pill Switcher dengan Indikator Maroon Bergeser --}}
+        <div class="relative bg-[#F4EAE1] p-1 rounded-full grid grid-cols-2 mb-6 text-xs font-semibold select-none">
+            <div class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-[#6D0F1B] rounded-full shadow-sm swipe-pill"
+                 :class="tab === 'register' ? 'translate-x-full' : 'translate-x-0'"></div>
 
             <button type="button" @click="switchTab('login')"
-                class="relative z-10 py-2.5 rounded-full transition-colors duration-300 cursor-pointer"
-                :class="tab === 'login' ? 'text-white' : 'text-[#680B16]'">
+                    class="relative z-10 py-2.5 rounded-full transition-colors duration-300"
+                    :class="tab === 'login' ? 'text-white' : 'text-[#6D0F1B]'">
                 Masuk
             </button>
             <button type="button" @click="switchTab('register')"
-                class="relative z-10 py-2.5 rounded-full transition-colors duration-300 cursor-pointer"
-                :class="tab === 'register' ? 'text-white' : 'text-[#680B16]'">
+                    class="relative z-10 py-2.5 rounded-full transition-colors duration-300"
+                    :class="tab === 'register' ? 'text-white' : 'text-[#6D0F1B]'">
                 Daftar Akun
             </button>
         </div>
 
-        <!-- Notifikasi Sukses / Error Validasi dari Backend -->
+        {{-- Alert --}}
         @if(session('success'))
-        <div class="bg-[#EFE8DC] border border-[#CEB696] text-[#2B1D14] text-xs rounded-2xl px-4 py-3 mb-5 flex items-center gap-2.5">
-            <i class="fa-solid fa-circle-check text-[#217852]"></i>
-            <span>{{ session('success') }}</span>
-        </div>
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl p-3 mb-4">{{ session('success') }}</div>
         @endif
-
         @if($errors->any())
-        <div class="bg-[#FDECEF] border border-[#E5B8BE] text-[#8E1B2A] text-xs rounded-2xl px-4 py-3 mb-5">
-            <ul class="list-disc pl-4 space-y-0.5">
-                @foreach($errors->all() as $e)
-                <li>{{ $e }}</li>
-                @endforeach
-            </ul>
-        </div>
+            <div class="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3 mb-4">
+                <ul class="list-disc pl-4">@foreach($errors->all() as $e) <li>{{ $e }}</li> @endforeach</ul>
+            </div>
         @endif
 
-        <!-- Pesan Error Validasi Konfirmasi Password Login (Client-Side Alpine.js) -->
-        <div x-show="loginConfirmError" x-cloak
-            class="bg-[#FDECEF] border border-[#E5B8BE] text-[#8E1B2A] text-xs rounded-2xl px-4 py-3 mb-5 flex items-center gap-2">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <span x-text="loginConfirmError"></span>
-        </div>
-
-        <!-- Viewport Animasi Geser antara Panel Masuk & Panel Daftar Akun -->
+        {{-- Viewport Swipe Tanpa Garis Petak --}}
         <div class="swipe-viewport" :style="panelHeight ? `height: ${panelHeight}px` : ''">
             <div class="flex w-[200%] items-start swipe-track"
-                :class="tab === 'register' ? '-translate-x-1/2' : 'translate-x-0'">
+                 :class="tab === 'register' ? '-translate-x-1/2' : 'translate-x-0'">
 
-                {{-- =========================================================
-                     PANEL 1: FORM MASUK AKUN (EMAIL, PASSWORD, KONFIRMASI, LUPA PASSWORD)
-                ========================================================= --}}
+                {{-- ================= PANEL 1: MASUK AKUN ================= --}}
                 <div class="w-1/2 shrink-0 px-8"
-                    :class="(isSwiping || tab !== 'login') ? 'blur-fields' : ''"
-                    x-ref="loginPane">
-
-                    <form action="{{ route('login.post') }}"
-                        method="POST"
-                        @submit="validateLoginForm($event)"
-                        class="space-y-4">
+                     :class="(isSwiping || tab !== 'login') ? 'blur-fields' : ''"
+                     x-ref="loginPane">
+                    <form action="{{ route('login.post') }}" method="POST" class="space-y-4">
                         @csrf
                         <input type="hidden" name="auth_mode" value="login">
 
-                        <!-- Input 1: Email -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">Email</label>
-                            <input type="email"
-                                name="email"
-                                value="{{ old('auth_mode') === 'login' ? old('email') : '' }}"
-                                required
-                                placeholder="nama@email.com"
-                                class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] px-4 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
+                            <label class="block text-xs font-bold text-[#6D0F1B] mb-1.5">Email</label>
+                            <input type="email" name="email" value="{{ old('auth_mode') === 'login' ? old('email') : '' }}" required placeholder="nama@email.com"
+                                   class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-3 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-[#6D0F1B]">
                         </div>
 
-                        <!-- Input 2: Password + Tombol Mata -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">Password</label>
+                            <label class="block text-xs font-bold text-[#6D0F1B] mb-1.5">Password</label>
                             <div class="relative">
-                                <input :type="showLoginPass ? 'text' : 'password'"
-                                    name="password"
-                                    x-model="loginPass"
-                                    required
-                                    placeholder="Masukkan password"
-                                    class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] pl-4 pr-11 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
-                                <button type="button"
-                                    @click="showLoginPass = !showLoginPass"
-                                    aria-label="Tampilkan atau sembunyikan password"
-                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-[#5C3A3D] hover:text-[#680B16] cursor-pointer transition">
-                                    <i class="fa-regular text-sm" :class="showLoginPass ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                <input :type="showLoginPass ? 'text' : 'password'" name="password" required placeholder="Masukkan password"
+                                       class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-3 pr-10 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-[#6D0F1B]">
+                                <button type="button" @click="showLoginPass = !showLoginPass" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#6D0F1B]">
+                                    <i class="fa-regular" :class="showLoginPass ? 'fa-eye-slash' : 'fa-eye'"></i>
                                 </button>
+                            </div>
+                            <div class="text-right mt-1.5">
+                                <a href="{{ route('home') }}" class="text-[11px] font-medium text-[#6D0F1B] hover:underline">Kembali ke Beranda?</a>
                             </div>
                         </div>
 
-                        <!-- Input 3: Konfirmasi Password + Tombol Mata + Link "Lupa password?" -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">Konfirmasi password</label>
-                            <div class="relative">
-                                <input :type="showLoginConf ? 'text' : 'password'"
-                                    x-model="loginConf"
-                                    required
-                                    placeholder="Masukkan password"
-                                    class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] pl-4 pr-11 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
-                                <button type="button"
-                                    @click="showLoginConf = !showLoginConf"
-                                    aria-label="Tampilkan atau sembunyikan konfirmasi password"
-                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-[#5C3A3D] hover:text-[#680B16] cursor-pointer transition">
-                                    <i class="fa-regular text-sm" :class="showLoginConf ? 'fa-eye-slash' : 'fa-eye'"></i>
-                                </button>
-                            </div>
-
-                            <!-- Link Lupa Password di kanan bawah kolom konfirmasi -->
-                            <div class="text-right mt-2">
-                                <button type="button"
-                                    @click="showForgotInfo = !showForgotInfo; $nextTick(() => updateHeight())"
-                                    class="text-xs font-medium text-[#680B16] hover:underline cursor-pointer">
-                                    Lupa password?
-                                </button>
-                            </div>
-
-                            <!-- Info bantuan reset password jika "Lupa password?" diklik -->
-                            <div x-show="showForgotInfo" x-cloak
-                                class="mt-2 bg-[#FAF6F0] border border-[#E8D8CE] rounded-xl px-3.5 py-2.5 text-[11px] text-[#5C4E4A] leading-relaxed">
-                                Hubungi Customer Service PEARLYS melalui WhatsApp <strong class="text-[#680B16]">+62 812-3456-7890</strong> atau email <strong class="text-[#680B16]">hello@pearlys.id</strong> untuk bantuan reset password.
-                            </div>
-                        </div>
-
-                        <!-- Tombol Utama Marun: Masuk -->
-                        <div class="swipe-item pt-2">
-                            <button type="submit"
-                                class="w-full h-12 bg-[#680B16] hover:bg-[#4F0811] text-white rounded-full font-bold text-sm shadow-[0_8px_20px_rgba(104,11,22,0.3)] transition cursor-pointer">
+                            <button class="w-full bg-[#6D0F1B] hover:bg-[#520914] text-white py-3 rounded-full font-semibold text-sm shadow-md transition">
                                 Masuk
                             </button>
                         </div>
                     </form>
                 </div>
 
-
-                {{-- =========================================================
-                     PANEL 2: FORM DAFTAR AKUN (NO. HP, EMAIL, PASSWORD, KONFIRMASI)
-                ========================================================= --}}
+                {{-- ================= PANEL 2: DAFTAR AKUN ================= --}}
                 <div class="w-1/2 shrink-0 px-8"
-                    :class="(isSwiping || tab !== 'register') ? 'blur-fields' : ''"
-                    x-ref="registerPane">
-
-                    <form action="{{ route('register.post') }}" method="POST" class="space-y-4">
+                     :class="(isSwiping || tab !== 'register') ? 'blur-fields' : ''"
+                     x-ref="registerPane">
+                    <form action="{{ route('register.post') }}" method="POST" class="space-y-3.5">
                         @csrf
                         <input type="hidden" name="auth_mode" value="register">
 
-                        <!-- Input 1: No. HP -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">No. HP</label>
-                            <input type="text"
-                                name="phone"
-                                value="{{ old('phone') }}"
-                                required
-                                placeholder="0812xxxxxxxx"
-                                class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] px-4 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
+                            <label class="block text-xs font-bold text-[#6D0F1B] mb-1">No. HP</label>
+                            <input type="text" name="phone" value="{{ old('phone') }}" required placeholder="0812xxxxxxxx"
+                                   class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-2.5 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-[#6D0F1B]">
                         </div>
 
-                        <!-- Input 2: Email -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">Email</label>
-                            <input type="email"
-                                name="email"
-                                value="{{ old('auth_mode') === 'register' ? old('email') : '' }}"
-                                required
-                                placeholder="nama@email.com"
-                                class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] px-4 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
+                            <label class="block text-xs font-bold text-[#6D0F1B] mb-1">Email</label>
+                            <input type="email" name="email" value="{{ old('auth_mode') === 'register' ? old('email') : '' }}" required placeholder="nama@email.com"
+                                   class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-2.5 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-[#6D0F1B]">
                         </div>
 
-                        <!-- Input 3: Password + Tombol Mata -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">Password</label>
+                            <label class="block text-xs font-bold text-[#6D0F1B] mb-1">Password</label>
                             <div class="relative">
-                                <input :type="showRegPass ? 'text' : 'password'"
-                                    name="password"
-                                    required
-                                    placeholder="Minimal 6 karakter"
-                                    class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] pl-4 pr-11 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
-                                <button type="button"
-                                    @click="showRegPass = !showRegPass"
-                                    aria-label="Tampilkan atau sembunyikan password"
-                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-[#5C3A3D] hover:text-[#680B16] cursor-pointer transition">
-                                    <i class="fa-regular text-sm" :class="showRegPass ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                <input :type="showRegPass ? 'text' : 'password'" name="password" required placeholder="Minimal 6 karakter"
+                                       class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-2.5 pr-10 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-[#6D0F1B]">
+                                <button type="button" @click="showRegPass = !showRegPass" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#6D0F1B]">
+                                    <i class="fa-regular" :class="showRegPass ? 'fa-eye-slash' : 'fa-eye'"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Input 4: Konfirmasi Password + Tombol Mata -->
                         <div class="swipe-item">
-                            <label class="block text-xs font-bold text-[#680B16] mb-1.5">Konfirmasi password</label>
+                            <label class="block text-xs font-bold text-[#6D0F1B] mb-1">Konfirmasi password</label>
                             <div class="relative">
-                                <input :type="showRegConf ? 'text' : 'password'"
-                                    name="password_confirmation"
-                                    required
-                                    placeholder="Minimal 6 karakter"
-                                    class="w-full h-12 bg-[#FAF6F0] border border-[#E3D5CA] focus:border-[#680B16] rounded-[14px] pl-4 pr-11 text-xs sm:text-sm text-[#231012] placeholder:text-[#C5B9B2] focus:outline-none transition">
-                                <button type="button"
-                                    @click="showRegConf = !showRegConf"
-                                    aria-label="Tampilkan atau sembunyikan konfirmasi password"
-                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-[#5C3A3D] hover:text-[#680B16] cursor-pointer transition">
-                                    <i class="fa-regular text-sm" :class="showRegConf ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                <input :type="showRegConf ? 'text' : 'password'" name="password_confirmation" required placeholder="Minimal 6 karakter"
+                                       class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl px-4 py-2.5 pr-10 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:border-[#6D0F1B]">
+                                <button type="button" @click="showRegConf = !showRegConf" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#6D0F1B]">
+                                    <i class="fa-regular" :class="showRegConf ? 'fa-eye-slash' : 'fa-eye'"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Tombol Utama Marun: Daftar Akun -->
-                        <div class="swipe-item pt-2">
-                            <button type="submit"
-                                class="w-full h-12 bg-[#680B16] hover:bg-[#4F0811] text-white rounded-full font-bold text-sm shadow-[0_8px_20px_rgba(104,11,22,0.3)] transition cursor-pointer">
+                        <div class="swipe-item pt-1">
+                            <button class="w-full bg-[#6D0F1B] hover:bg-[#520914] text-white py-3 rounded-full font-semibold text-sm shadow-md transition">
                                 Daftar Akun
                             </button>
                         </div>
                     </form>
+
+                    <div class="swipe-item text-center mt-5 text-xs text-stone-500">
+                        Ingin membuka toko UMKM perhiasan? <a href="{{ route('reseller.register') }}" class="text-[#6D0F1B] font-semibold hover:underline">Daftar Reseller</a>
+                    </div>
                 </div>
 
             </div>
         </div>
     </div>
 
-    <!-- Tautan halus di bawah kartu putih untuk kembali ke Beranda -->
-    <div class="mt-5">
-        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 text-xs text-[#EBDAD0]/80 hover:text-white transition">
-            <i class="fa-solid fa-arrow-left text-[10px]"></i>
-            <span>Kembali ke Beranda PEARLYS</span>
-        </a>
-    </div>
-
-    <!-- Script Alpine.js untuk animasi perpindahan tab Masuk <-> Daftar Akun & validasi password -->
     <script>
         function authSwipe(initialTab) {
             return {
@@ -325,13 +200,8 @@
                 swipeTimer: null,
                 panelHeight: null,
                 showLoginPass: false,
-                showLoginConf: false,
                 showRegPass: false,
                 showRegConf: false,
-                showForgotInfo: false,
-                loginPass: '',
-                loginConf: '',
-                loginConfirmError: '',
                 startX: 0,
                 init() {
                     this.$nextTick(() => this.updateHeight());
@@ -340,29 +210,18 @@
                 switchTab(target) {
                     if (this.tab === target) return;
                     clearTimeout(this.swipeTimer);
-                    this.loginConfirmError = '';
                     this.isSwiping = true;
                     this.tab = target;
-                    this.$nextTick(() => this.updateHeight());
+                    this.updateHeight();
 
                     const newUrl = target === 'register' ? '{{ route('register') }}' : '{{ route('login') }}';
                     window.history.replaceState({}, '', newUrl);
 
-                    this.swipeTimer = setTimeout(() => {
-                        this.isSwiping = false;
-                    }, 240);
+                    this.swipeTimer = setTimeout(() => { this.isSwiping = false; }, 240);
                 },
                 updateHeight() {
                     const el = this.tab === 'register' ? this.$refs.registerPane : this.$refs.loginPane;
                     if (el) this.panelHeight = el.scrollHeight + 12;
-                },
-                validateLoginForm(event) {
-                    if (this.loginPass !== this.loginConf) {
-                        event.preventDefault();
-                        this.loginConfirmError = 'Konfirmasi password tidak cocok dengan password yang Anda masukkan.';
-                    } else {
-                        this.loginConfirmError = '';
-                    }
                 },
                 handleSwipe(endX) {
                     const diff = this.startX - endX;
@@ -373,5 +232,4 @@
         }
     </script>
 </body>
-
 </html>

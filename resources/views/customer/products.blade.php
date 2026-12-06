@@ -7,53 +7,10 @@
 @section('content')
 
 @php
-/*
-|--------------------------------------------------------------------------
-| PEMETAAN NAMA KATEGORI (KHUSUS TAMPILAN FRONTEND)
-|--------------------------------------------------------------------------
-| Mengubah nama kategori dari database menjadi label desain:
-| Necklace, Bracelet, Earrings, Rings — tanpa menyentuh database temanmu!
-*/
-$categoryLabel = function ($name) {
-$lower = strtolower($name ?? '');
-if (str_contains($lower, 'kalung') || str_contains($lower, 'necklace')) return 'Necklace';
-if (str_contains($lower, 'gelang') || str_contains($lower, 'bracelet')) return 'Bracelet';
-if (str_contains($lower, 'anting') || str_contains($lower, 'earring')) return 'Earrings';
-if (str_contains($lower, 'cincin') || str_contains($lower, 'ring')) return 'Rings';
-return null; // Kategori lain disembunyikan dari 4 pill utama
-};
+// Seluruh kategori aktif dari Super Admin otomatis tampil di sebelah pill "Semua"
+$displayCategories = collect($categories ?? [])->values();
 
-// Urutan pill kategori persis seperti gambar desain
-$categoryOrder = [
-'Necklace' => 1,
-'Bracelet' => 2,
-'Earrings' => 3,
-'Rings' => 4,
-];
-
-// Menyaring dan mengurutkan kategori dari database untuk ditampilkan di tombol pill
-$displayCategories = $categories
-->map(function ($cat) use ($categoryLabel) {
-$cat->display_name = $categoryLabel($cat->name);
-return $cat;
-})
-->filter(fn ($cat) => !is_null($cat->display_name))
-->sortBy(fn ($cat) => $categoryOrder[$cat->display_name] ?? 99);
-
-/*
-|--------------------------------------------------------------------------
-| FILTER PRODUK REAL DARI SELLER
-|--------------------------------------------------------------------------
-| Hanya menampilkan produk yang benar-benar sudah diposting beserta fotonya
-| oleh Seller/Reseller UMKM (kolom image tidak kosong).
-| Jika customer memilih filter Warna (Silver / RoseGold / Gold), sistem juga
-| mencocokkannya dengan nama, material, atau deskripsi produk secara otomatis.
-*/
 $uploadedProducts = $products->getCollection()->filter(function ($p) {
-    if (empty($p->image)) {
-        return false;
-    }
-
     if (request()->filled('color')) {
         $needle = strtolower(str_replace(' ', '', request('color')));
         $haystack = strtolower(str_replace(' ', '', ($p->name ?? '') . ' ' . ($p->material ?? '') . ' ' . ($p->description ?? '')));
@@ -247,9 +204,9 @@ $filterUrl = function (string $key, ?string $value) {
             </div>
         </div>
 
-        <!-- BARIS PILL KATEGORI (Semua, Necklace, Bracelet, Earrings, Rings) -->
+        <!-- BARIS PILL KATEGORI (Semua + seluruh kategori aktif dari Super Admin) -->
         <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
-            <a href="{{ url()->current() }}"
+            <a href="{{ $filterUrl('category', null) }}"
                 class="px-5 py-1.5 rounded-full text-xs font-semibold transition {{ !request('category') ? 'bg-[#680B16] text-white shadow-[0_3px_10px_rgba(104,11,22,0.22)]' : 'bg-white text-[#3A2628] border border-[#EAE0D6] shadow-[0_3px_10px_rgba(58,5,12,0.07)] hover:border-[#680B16]' }}">
                 Semua
             </a>
@@ -257,7 +214,7 @@ $filterUrl = function (string $key, ?string $value) {
             @foreach($displayCategories as $cat)
             <a href="{{ url()->current() }}?{{ http_build_query(array_merge(request()->except('page'), ['category' => $cat->id])) }}"
                 class="px-5 py-1.5 rounded-full text-xs font-semibold transition {{ request('category') == $cat->id ? 'bg-[#680B16] text-white shadow-[0_3px_10px_rgba(104,11,22,0.22)]' : 'bg-white text-[#3A2628] border border-[#EAE0D6] shadow-[0_3px_10px_rgba(58,5,12,0.07)] hover:border-[#680B16]' }}">
-                {{ $cat->display_name }}
+                {{ $cat->name }}
             </a>
             @endforeach
 
@@ -284,10 +241,14 @@ $filterUrl = function (string $key, ?string $value) {
 
                 <!-- Kotak Foto Produk Asli dari Upload Seller (folder storage/) -->
                 <div class="relative aspect-[1/1.18] rounded-[14px] overflow-hidden bg-[#F5ECE5] flex items-center justify-center">
-                    <a href="{{ route('product.detail', $p->slug) }}" class="w-full h-full block">
+                    <a href="{{ route('product.detail', $p->slug) }}" class="w-full h-full flex items-center justify-center">
+                        @if($p->image)
                         <img src="{{ asset('storage/' . $p->image) }}"
                             alt="{{ $p->name }}"
                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        @else
+                        <i class="fa-solid fa-gem text-4xl text-[#C8A14B]/50"></i>
+                        @endif
                     </a>
 
                     <!-- Badge Status Real Berdasarkan Stok & Jumlah Pesanan (Bukan Palsu) -->
@@ -328,7 +289,7 @@ $filterUrl = function (string $key, ?string $value) {
 
                     <!-- Label Kategori & Nama Toko Seller UMKM -->
                     <div class="flex items-center justify-between gap-2 text-[11px] text-[#8E7D78] mt-1">
-                        <span>{{ $categoryLabel($p->category->name) ?? $p->category->name }}</span>
+                        <span>{{ $p->category->name ?? '-' }}</span>
                         @if($p->store)
                         <a href="{{ route('store.profile', $p->store->id) }}"
                             class="inline-flex items-center gap-1 text-[#680B16] font-semibold hover:underline truncate max-w-[130px]"

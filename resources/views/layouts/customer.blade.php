@@ -79,6 +79,14 @@
 </head>
 
 <body class="min-h-screen flex flex-col">
+    @php
+        $siteCms = \App\Models\MarketplaceSetting::getAllMap();
+        $tickerItems = collect(json_decode($siteCms['ticker_items'] ?? '[]', true) ?: [])
+            ->map(fn($t) => trim((string) $t))
+            ->filter(fn($t) => $t !== '')
+            ->values();
+        $tickerIcons = ['fa-gem', 'fa-wand-magic-sparkles', 'fa-star', 'fa-ring'];
+    @endphp
 
     {{-- =========================================================================
          NAVBAR UTAMA (STICKY DI ATAS LAYAR)
@@ -219,21 +227,24 @@
         </div>
 
         {{-- =====================================================================
-             TICKER BAR MAROON GELAP BERJALAN LAYAKNYA IKLAN (MARQUEE)
-             Teks diulang 2x di dalam .ticker-track agar berjalan mulus tanpa putus
+             TICKER BAR MAROON GELAP BERJALAN (100% DARI INPUTAN SUPER ADMIN)
+             Hanya tampil jika Super Admin menambahkan minimal 1 teks berjalan.
         ===================================================================== --}}
+        @if($tickerItems->isNotEmpty())
         <div class="bg-[#4B0811] text-[#F6E8D5] text-[11px] py-2 overflow-hidden">
             <div class="ticker-track">
                 @for ($i = 0; $i < 2; $i++)
                     <div class="flex items-center gap-12 pr-12 whitespace-nowrap tracking-wide">
-                    <span><i class="fa-solid fa-gem text-[#C9A24B] mr-1.5"></i>Sentuhan klasik untuk gaya sehari-hari</span>
-                    <span><i class="fa-solid fa-wand-magic-sparkles text-[#C9A24B] mr-1.5"></i>Detail simpel yang langsung mencuri perhatian</span>
-                    <span><i class="fa-solid fa-star text-[#C9A24B] mr-1.5"></i>Definisi elegan tanpa perlu usaha berlebih</span>
-                    <span><i class="fa-solid fa-ring text-[#C9A24B] mr-1.5"></i>Diskoooon 15%</span>
+                        @foreach($tickerItems as $tIdx => $tText)
+                            <span>
+                                <i class="fa-solid {{ $tickerIcons[$tIdx % count($tickerIcons)] }} text-[#C9A24B] mr-1.5"></i>{{ $tText }}
+                            </span>
+                        @endforeach
+                    </div>
+                @endfor
             </div>
-            @endfor
         </div>
-        </div>
+        @endif
     </header>
 
     {{-- =========================================================================
@@ -323,13 +334,15 @@
     <footer class="bg-[#4B0811] text-[#EBDAD0] mt-16 py-12 text-xs">
         <div class="max-w-7xl mx-auto px-4 md:px-6 grid sm:grid-cols-2 md:grid-cols-4 gap-8">
 
-            <!-- Kolom 1: Brand & Deskripsi Singkat -->
+            <!-- Kolom 1: Brand & Deskripsi Singkat (dari Super Admin) -->
             <div>
                 <div class="font-brand text-xl font-bold tracking-[0.15em] text-[#C9A24B] mb-2">PEARLYS</div>
-                <div class="text-[11px] font-semibold text-white mb-1">Since 2024</div>
-                <p class="text-[11px] text-[#D8BEB1] leading-relaxed">
-                    Mutiara air tawar &amp; perhiasan berlapis emas 18K dari pengrajin UMKM pilihan Indonesia.
-                </p>
+                @if(!empty($siteCms['footer_since']))
+                    <div class="text-[11px] font-semibold text-white mb-1">{{ $siteCms['footer_since'] }}</div>
+                @endif
+                @if(!empty($siteCms['footer_description']))
+                    <p class="text-[11px] text-[#D8BEB1] leading-relaxed">{{ $siteCms['footer_description'] }}</p>
+                @endif
             </div>
 
             <!-- Kolom 2: Menu Navigasi -->
@@ -349,22 +362,30 @@
                 </ul>
             </div>
 
-            <!-- Kolom 3: Kontak Usaha -->
+            <!-- Kolom 3: Kontak Usaha (dari Super Admin) -->
             <div>
                 <div class="font-bold text-white mb-3">Kontak Usaha</div>
                 <ul class="space-y-2 text-[#D8BEB1]">
-                    <li>Email: hello@pearlys.id</li>
-                    <li>WhatsApp: +62 812-3456-7890</li>
+                    @if(!empty($siteCms['footer_email']))
+                        <li>Email: {{ $siteCms['footer_email'] }}</li>
+                    @endif
+                    @if(!empty($siteCms['footer_whatsapp']))
+                        <li>WhatsApp: {{ $siteCms['footer_whatsapp'] }}</li>
+                    @endif
+                    @if(empty($siteCms['footer_email']) && empty($siteCms['footer_whatsapp']))
+                        <li class="text-[#D8BEB1]/60 italic">Belum diatur oleh admin</li>
+                    @endif
                 </ul>
             </div>
 
-            <!-- Kolom 4: Alamat sesuai desain -->
+            <!-- Kolom 4: Alamat (dari Super Admin) -->
             <div>
                 <div class="font-bold text-white mb-3">Alamat</div>
-                <p class="text-[#D8BEB1] leading-relaxed">
-                    GVWQ+2X3, Sumbul, Kec. Sinembah Tj. Muda Hilir,
-                    Kabupaten Deli Serdang, Sumatera Utara 20363
-                </p>
+                @if(!empty($siteCms['footer_address']))
+                    <p class="text-[#D8BEB1] leading-relaxed whitespace-pre-line">{{ $siteCms['footer_address'] }}</p>
+                @else
+                    <p class="text-[#D8BEB1]/60 italic">Belum diatur oleh admin</p>
+                @endif
             </div>
         </div>
     </footer>

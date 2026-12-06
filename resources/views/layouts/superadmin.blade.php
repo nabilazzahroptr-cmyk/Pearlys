@@ -74,6 +74,12 @@
             <span>Kelola Blog</span>
         </a>
 
+        <a href="{{ route('superadmin.content') }}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.content*') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
+            <i class="fa-solid fa-palette w-4 text-center opacity-85"></i>
+            <span>Beranda &amp; Tentang Kami</span>
+        </a>
+
         <a href="{{ route('superadmin.complaints') }}"
            class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.complaints') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
             <span class="flex items-center gap-3"><i class="fa-solid fa-triangle-exclamation w-4 text-center opacity-85"></i>Pengaduan & Laporan</span>

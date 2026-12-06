@@ -36,6 +36,7 @@ Route::post('/daftar-reseller', [AuthController::class, 'submitResellerRegister'
 // ==================== CHAT REAL-TIME CUSTOMER <-> RESELLER ====================
 Route::middleware(['auth'])->group(function () {
     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread');
     Route::get('/chat/mulai/{storeId}', [ChatController::class, 'start'])->name('chat.start');
     Route::get('/chat/{conversationId}/messages', [ChatController::class, 'fetchMessages'])->name('chat.messages');
     Route::post('/chat/{conversationId}/send', [ChatController::class, 'sendMessage'])->name('chat.send');
@@ -275,6 +276,12 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     // Kategori Blog
     Route::post('/blog-kategori', [SuperAdminController::class, 'storeBlogCategory'])->name('blog_categories.store');
     Route::delete('/blog-kategori/{id}', [SuperAdminController::class, 'deleteBlogCategory'])->name('blog_categories.delete');
+
+    // Kelola Konten Beranda, Teks Berjalan, Tentang Kami & Footer
+    Route::get('/konten-website', [SuperAdminController::class, 'siteContent'])->name('content');
+    Route::post('/konten-website/beranda', [SuperAdminController::class, 'updateHomeContent'])->name('content.home');
+    Route::post('/konten-website/tentang-kami', [SuperAdminController::class, 'updateAboutContent'])->name('content.about');
+    Route::post('/konten-website/footer-blog', [SuperAdminController::class, 'updateFooterBlogContent'])->name('content.footer');
 
     // Hapus Notifikasi
     Route::delete('/notifikasi/{id}', [SuperAdminController::class, 'deleteNotification'])->name('notifications.delete');

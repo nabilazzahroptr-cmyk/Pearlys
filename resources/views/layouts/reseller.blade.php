@@ -35,6 +35,7 @@
 @php
     $myStore       = \App\Models\Store::where('user_id', auth()->id())->first();
     $badgeOrders   = $myStore ? \App\Models\Order::where('store_id', $myStore->id)->whereIn('status', ['pending_payment', 'processing', 'ready_to_ship'])->count() : 0;
+    $badgeChats    = $myStore ? \App\Models\Message::whereHas('conversation', fn($q) => $q->where('store_id', $myStore->id))->where('sender_id', '!=', auth()->id())->where('is_read', false)->count() : 0;
     $badgeWarnings = $myStore ? \App\Models\Warning::where('store_id', $myStore->id)->where('status', '!=', 'resolved')->count() : 0;
     $badgeReviews  = $myStore ? \App\Models\Review::whereHas('product', fn($p) => $p->where('store_id', $myStore->id))->whereNull('seller_reply')->count() : 0;
     $bellNotifs    = \App\Models\AppNotification::where('user_id', auth()->id())->where('type', '!=', 'order')->latest()->take(20)->get();
@@ -72,8 +73,9 @@
         <a href="{{ route('reseller.reports') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('reseller.reports') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
             <i class="fa-solid fa-chart-column w-4 text-center opacity-85"></i> Laporan Penjualan
         </a>
-        <a href="{{ route('chat.index', ['mode' => 'reseller']) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('chat.index') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
-            <i class="fa-regular fa-comments w-4 text-center opacity-85"></i> Chat Customer
+        <a href="{{ route('chat.index', ['mode' => 'reseller']) }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('chat.index') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
+            <span class="flex items-center gap-3"><i class="fa-regular fa-comments w-4 text-center opacity-85"></i> Chat Customer</span>
+            <span id="reseller-chat-badge" class="{{ $badgeChats > 0 ? '' : 'hidden' }} bg-[#D4B46A] text-[#3A050C] text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $badgeChats > 99 ? '99+' : $badgeChats }}</span>
         </a>
         <a href="{{ route('reseller.reviews') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('reseller.reviews') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
             <span class="flex items-center gap-3"><i class="fa-regular fa-star-half-stroke w-4 text-center opacity-85"></i> Respon Komentar</span>
@@ -207,5 +209,27 @@
     </main>
 </div>
 
+<script>
+window.refreshResellerChatBadge = async function () {
+    try {
+        const res = await fetch("{{ route('chat.unread', ['mode' => 'reseller']) }}", {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const badge = document.getElementById('reseller-chat-badge');
+        if (badge) {
+            if (data.total > 0) {
+                badge.textContent = data.total > 99 ? '99+' : data.total;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+        window.dispatchEvent(new CustomEvent('reseller-chat-unread', { detail: data }));
+    } catch (e) {}
+};
+setInterval(window.refreshResellerChatBadge, 5000);
+</script>
 </body>
 </html>
