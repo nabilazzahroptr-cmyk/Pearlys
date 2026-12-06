@@ -1,17 +1,17 @@
 @extends('layouts.dashboard')
-@section('page_title', 'Verifikasi & Kelola UMKM')
+@section('page_title', 'Verifikasi & Kelola Seller')
 @section('content')
 <div class="space-y-5">
     {{-- Filter Tab Status --}}
     <div class="flex flex-wrap gap-2 text-xs">
-        @foreach(['all'=>'Semua UMKM','pending'=>'Menunggu Verifikasi','revision'=>'Perlu Perbaikan','approved'=>'Disetujui','rejected'=>'Ditolak'] as $k => $label)
+        @foreach(['all'=>'Semua Seller','pending'=>'Menunggu Verifikasi','revision'=>'Perlu Perbaikan','approved'=>'Disetujui','rejected'=>'Ditolak'] as $k => $label)
             <a href="{{ route('superadmin.umkm', ['status'=>$k]) }}" class="px-3 py-2 rounded-lg font-semibold {{ $status===$k ? 'bg-amber-600 text-white' : 'bg-white border' }}">
                 {{ $label }} ({{ $counts[$k] ?? 0 }})
             </a>
         @endforeach
     </div>
 
-    {{-- Daftar UMKM --}}
+    {{-- Daftar Reseller --}}
     <div class="space-y-4">
         @foreach($stores as $st)
             <div class="bg-white p-5 rounded-xl border space-y-3">
@@ -39,7 +39,7 @@
                     <form action="{{ route('superadmin.umkm.verify', $st->id) }}" method="POST" class="flex flex-wrap gap-2 items-center text-xs">
                         @csrf
                         <select name="status" class="border rounded-lg p-1.5">
-                            <option value="approved" @selected($st->status==='approved')>Setujui UMKM</option>
+                            <option value="approved" @selected($st->status==='approved')>Setujui Seller</option>
                             <option value="revision" @selected($st->status==='revision')>Perlu Perbaikan</option>
                             <option value="rejected" @selected($st->status==='rejected')>Tolak Pendaftaran</option>
                         </select>

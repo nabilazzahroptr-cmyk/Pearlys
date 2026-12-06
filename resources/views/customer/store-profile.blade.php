@@ -4,7 +4,7 @@
 <div class="max-w-7xl mx-auto px-4 my-8 space-y-6">
     <div class="gold-gradient text-white p-6 rounded-2xl flex flex-wrap justify-between items-center gap-4">
         <div>
-            <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">✓ UMKM Terverifikasi</span>
+            <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">✓ Seller Terverifikasi</span>
             <h1 class="text-2xl font-bold mt-2">{{ $store->store_name }}</h1>
             <p class="text-sm text-stone-300">{{ $store->description }}</p>
             <div class="text-xs text-amber-300 mt-2"><i class="fa-solid fa-location-dot mr-1"></i>{{ $store->city }}, {{ $store->province }} • ★ {{ $store->rating_avg }}</div>

@@ -1,6 +1,6 @@
 @extends('layouts.superadmin')
-@section('page_title', 'Verifikasi Pendaftaran UMKM')
-@section('page_subtitle', 'Pemeriksaan kelengkapan identitas, dokumen usaha, dan persetujuan pembukaan toko')
+@section('page_title', 'Verifikasi Pendaftaran Seller')
+@section('page_subtitle', 'Pemeriksaan kelengkapan identitas pemilik, data usaha, dokumen pendukung, dan persetujuan pembukaan toko')
 
 @section('header_actions')
     <span class="px-4 py-2 rounded-full bg-[#F5EDD6] text-[#8A6213] text-xs font-bold">
@@ -12,20 +12,25 @@
 @php
     $storesPayload = $stores->map(fn($s) => [
         'id'            => $s->id,
-        'code'          => '#UMKM-' . str_pad($s->id, 4, '0', STR_PAD_LEFT),
+        'code'          => '#RSL-' . str_pad($s->id, 4, '0', STR_PAD_LEFT),
         'store_name'    => $s->store_name,
         'business_name' => $s->business_name,
         'owner_name'    => $s->user->name,
         'email'         => $s->user->email,
-        'phone'         => $s->phone,
+        'owner_phone'   => $s->user->phone ?: '-',
+        'phone'         => $s->phone ?: '-',
         'category'      => $s->category_name,
-        'address'       => $s->address . ', ' . $s->city . ', ' . $s->province,
+        'province'      => $s->province ?: '-',
+        'city'          => $s->city ?: '-',
+        'description'   => $s->description ?: '-',
+        'address'       => $s->address ?: '-',
         'created_at'    => $s->created_at->format('d M Y · H:i') . ' WIB',
         'status'        => $s->status,
         'status_reason' => $s->status_reason,
         'ktp_url'       => $s->ktp_photo ? asset('storage/' . $s->ktp_photo) : null,
-        'doc_url'       => $s->business_doc ? asset('storage/' . $s->business_doc) : null,
         'store_url'     => $s->store_photo ? asset('storage/' . $s->store_photo) : null,
+        'doc_url'       => $s->business_doc ? asset('storage/' . $s->business_doc) : null,
+        'other_url'     => $s->other_doc ? asset('storage/' . $s->other_doc) : null,
         'verify_url'    => route('superadmin.umkm.verify', $s->id),
     ])->keyBy('id');
 @endphp
@@ -57,17 +62,17 @@
         </form>
     </div>
 
-    {{-- GRID DINAMIS: Full Tabel (Gambar 3) -> Split dengan Panel Detail Slide-In (Gambar 5) --}}
+    {{-- GRID DINAMIS: Full Tabel -> Split dengan Panel Detail Slide-In --}}
     <div class="grid grid-cols-12 gap-5 items-start">
 
-        {{-- TABEL DAFTAR UMKM --}}
+        {{-- TABEL DAFTAR PENDAFTAR RESELLER --}}
         <div class="bg-white rounded-2xl border border-[#EFE5DC] shadow-sm overflow-hidden transition-all duration-300"
              :class="selected ? 'col-span-12 lg:col-span-7' : 'col-span-12'">
             <div class="overflow-x-auto">
                 <table class="w-full text-xs">
                     <thead class="bg-[#F7F1EB] text-stone-600 text-left">
                         <tr>
-                            <th class="px-5 py-3.5 font-bold">Usaha & Toko</th>
+                            <th class="px-5 py-3.5 font-bold">Usaha &amp; Toko</th>
                             <th class="px-4 py-3.5 font-bold">Pemilik</th>
                             <th class="px-4 py-3.5 font-bold">Kategori</th>
                             <th class="px-4 py-3.5 font-bold" x-show="!selected">Tanggal Pengajuan</th>
@@ -105,8 +110,6 @@
                                     <template x-if="!selected || selected.id !== {{ $st->id }}">
                                         @if($st->status === 'pending')
                                             <button type="button" class="px-4 py-1.5 rounded-full bg-[#640D19] hover:bg-[#4A0811] text-white font-bold transition">Tinjau</button>
-                                        @elseif($st->status === 'revision')
-                                            <button type="button" class="px-4 py-1.5 rounded-full border border-[#640D19] text-[#640D19] hover:bg-[#640D19] hover:text-white font-bold transition">Tinjau</button>
                                         @else
                                             <button type="button" class="px-4 py-1.5 rounded-full border border-[#E5D7CA] text-stone-600 hover:bg-[#FAF6F1] font-semibold transition">Lihat</button>
                                         @endif
@@ -114,14 +117,14 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="py-10 text-center text-stone-400">Tidak ada data pendaftaran UMKM.</td></tr>
+                            <tr><td colspan="6" class="py-10 text-center text-stone-400">Tidak ada data pendaftaran seller.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
 
-        {{-- PANEL DETAIL PENDAFTAR SLIDE-IN KANAN (Gambar 5) --}}
+        {{-- PANEL DETAIL PENDAFTAR SLIDE-IN KANAN (LENGKAP SESUAI DATA PENDAFTARAN RESELLER) --}}
         <div x-show="selected" x-cloak
              x-transition:enter="transition ease-out duration-350"
              x-transition:enter-start="opacity-0 translate-x-6"
@@ -136,68 +139,165 @@
                             <h3 class="text-xl font-extrabold text-[#2B0A0F] mt-0.5" x-text="selected.store_name"></h3>
                             <div class="text-[11px] text-stone-400 mt-0.5" x-text="`Diajukan ${selected.created_at}`"></div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-3 py-1 rounded-full text-[10px] font-bold bg-[#F5EBD6] text-[#8A6213] uppercase" x-text="statusLabel(selected.status)"></span>
-                            <button @click="selected = null" class="text-stone-400 hover:text-[#640D19]"><i class="fa-solid fa-xmark"></i></button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase"
+                                  :class="statusBadgeClass(selected.status)"
+                                  x-text="statusLabel(selected.status)"></span>
+                            <button type="button" @click="selected = null" class="text-stone-400 hover:text-[#640D19]"><i class="fa-solid fa-xmark"></i></button>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3.5 text-xs pt-3 border-t border-[#F4EAE1]">
-                        <div><div class="text-[11px] text-stone-400">Nama Pemilik</div><div class="font-bold mt-0.5" x-text="selected.owner_name"></div></div>
-                        <div><div class="text-[11px] text-stone-400">Nama Usaha</div><div class="font-bold mt-0.5" x-text="selected.business_name"></div></div>
-                        <div><div class="text-[11px] text-stone-400">Email</div><div class="font-bold mt-0.5 break-all" x-text="selected.email"></div></div>
-                        <div><div class="text-[11px] text-stone-400">No. Telepon</div><div class="font-bold mt-0.5" x-text="selected.phone"></div></div>
-                        <div><div class="text-[11px] text-stone-400">Kategori Usaha</div><div class="font-bold mt-0.5" x-text="selected.category"></div></div>
-                        <div><div class="text-[11px] text-stone-400">Alamat Usaha</div><div class="font-bold mt-0.5" x-text="selected.address"></div></div>
+                    {{-- 1. DATA PEMILIK --}}
+                    <div class="pt-3 border-t border-[#F4EAE1] space-y-2.5">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#640D19]">1. Data Pemilik</div>
+                        <div class="grid grid-cols-2 gap-3 text-xs bg-[#FAF6F1] rounded-xl p-3.5 border border-[#EFE5DC]">
+                            <div>
+                                <div class="text-[11px] text-stone-400">Nama Lengkap Pemilik</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.owner_name"></div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400">No. HP Pemilik</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.owner_phone"></div>
+                            </div>
+                            <div class="col-span-2">
+                                <div class="text-[11px] text-stone-400">Email Akun</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5 break-all" x-text="selected.email"></div>
+                            </div>
+                        </div>
                     </div>
 
-                    {{-- Checklist Dokumen Pendukung --}}
+                    {{-- 2. DATA USAHA & TOKO --}}
                     <div class="space-y-2.5">
-                        <div class="text-xs font-extrabold text-[#2B0A0F]">Dokumen Pendukung & Checklist Identitas</div>
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#640D19]">2. Data Usaha &amp; Toko</div>
+                        <div class="grid grid-cols-2 gap-3 text-xs bg-[#FAF6F1] rounded-xl p-3.5 border border-[#EFE5DC]">
+                            <div>
+                                <div class="text-[11px] text-stone-400">Nama Usaha</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.business_name"></div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400">Nama Toko</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.store_name"></div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400">Kategori Usaha</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.category"></div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400">Telepon Toko</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.phone"></div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400">Provinsi</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.province"></div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400">Kota / Kabupaten</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5" x-text="selected.city"></div>
+                            </div>
+                            <div class="col-span-2">
+                                <div class="text-[11px] text-stone-400">Deskripsi Usaha</div>
+                                <div class="font-medium text-[#2B0A0F] mt-0.5 leading-relaxed whitespace-pre-line" x-text="selected.description"></div>
+                            </div>
+                            <div class="col-span-2">
+                                <div class="text-[11px] text-stone-400">Alamat Lengkap Usaha</div>
+                                <div class="font-bold text-[#2B0A0F] mt-0.5 leading-relaxed whitespace-pre-line" x-text="selected.address"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- 3. DOKUMEN PENDUKUNG (4 DOKUMEN LENGKAP) --}}
+                    <div class="space-y-2">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#640D19]">3. Dokumen Pendukung</div>
 
                         <div class="bg-[#F7F1EB] rounded-xl px-4 py-3 flex justify-between items-center text-xs">
-                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-circle-check text-[#640D19]"></i> <span x-text="`KTP Pemilik (${selected.owner_name})`"></span></span>
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid" :class="selected.ktp_url ? 'fa-circle-check text-[#2E7D57]' : 'fa-circle-minus text-stone-400'"></i>
+                                <span>Foto KTP Pemilik</span>
+                            </span>
                             <template x-if="selected.ktp_url"><a :href="selected.ktp_url" target="_blank" class="font-bold text-[#640D19] hover:underline">Lihat Foto</a></template>
                             <template x-if="!selected.ktp_url"><span class="text-stone-400">Belum diunggah</span></template>
                         </div>
 
                         <div class="bg-[#F7F1EB] rounded-xl px-4 py-3 flex justify-between items-center text-xs">
-                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-circle-check text-[#640D19]"></i> NIB / Identitas Usaha Mikro</span>
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid" :class="selected.store_url ? 'fa-circle-check text-[#2E7D57]' : 'fa-circle-minus text-stone-400'"></i>
+                                <span>Foto Tempat Usaha</span>
+                            </span>
+                            <template x-if="selected.store_url"><a :href="selected.store_url" target="_blank" class="font-bold text-[#640D19] hover:underline">Lihat Foto</a></template>
+                            <template x-if="!selected.store_url"><span class="text-stone-400">Belum diunggah</span></template>
+                        </div>
+
+                        <div class="bg-[#F7F1EB] rounded-xl px-4 py-3 flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid" :class="selected.doc_url ? 'fa-circle-check text-[#2E7D57]' : 'fa-circle-minus text-stone-400'"></i>
+                                <span>Identitas Usaha (NIB)</span>
+                            </span>
                             <template x-if="selected.doc_url"><a :href="selected.doc_url" target="_blank" class="font-bold text-[#640D19] hover:underline">Lihat File</a></template>
                             <template x-if="!selected.doc_url"><span class="text-stone-400">Belum diunggah</span></template>
                         </div>
 
                         <div class="bg-[#F7F1EB] rounded-xl px-4 py-3 flex justify-between items-center text-xs">
-                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-circle-check text-[#640D19]"></i> Foto Tempat Usaha / Workshop</span>
-                            <template x-if="selected.store_url"><a :href="selected.store_url" target="_blank" class="font-bold text-[#640D19] hover:underline">Lihat Foto</a></template>
-                            <template x-if="!selected.store_url"><span class="text-stone-400">Belum diunggah</span></template>
+                            <span class="flex items-center gap-2.5">
+                                <i class="fa-solid" :class="selected.other_url ? 'fa-circle-check text-[#2E7D57]' : 'fa-circle-minus text-stone-400'"></i>
+                                <span>Dokumen Lainnya</span>
+                            </span>
+                            <template x-if="selected.other_url"><a :href="selected.other_url" target="_blank" class="font-bold text-[#640D19] hover:underline">Lihat File</a></template>
+                            <template x-if="!selected.other_url"><span class="text-stone-400">Tidak dilampirkan</span></template>
                         </div>
                     </div>
 
-                    {{-- Tombol Setujui & Tolak --}}
-                    <div class="grid grid-cols-2 gap-3 pt-2">
-                        <form :action="selected.verify_url" method="POST">
-                            @csrf
-                            <input type="hidden" name="status" value="approved">
-                            <button class="w-full py-3 rounded-full bg-[#2E7D57] hover:bg-[#236344] text-white text-xs font-bold shadow transition">
-                                <i class="fa-regular fa-circle-check mr-1"></i> Setujui UMKM
+                    {{-- TOMBOL AKSI: HANYA MUNCUL JIKA STATUS MASIH PENDING (BELUM DILAKUKAN AKSI) --}}
+                    <template x-if="selected.status === 'pending'">
+                        <div class="space-y-2.5 pt-2 border-t border-[#F4EAE1]">
+                            <div class="grid grid-cols-2 gap-3">
+                                <form :action="selected.verify_url" method="POST">
+                                    @csrf
+                                    <input type="hidden" name="status" value="approved">
+                                    <button class="w-full py-3 rounded-full bg-[#2E7D57] hover:bg-[#236344] text-white text-xs font-bold shadow transition cursor-pointer">
+                                        <i class="fa-regular fa-circle-check mr-1"></i> Setujui Seller
+                                    </button>
+                                </form>
+                                <button type="button" @click="openRejectModal('rejected')"
+                                        class="w-full py-3 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold shadow transition cursor-pointer">
+                                    <i class="fa-regular fa-circle-xmark mr-1"></i> Tolak
+                                </button>
+                            </div>
+                            <button type="button" @click="openRejectModal('revision')"
+                                    class="w-full py-2.5 rounded-full bg-[#F7F1EB] hover:bg-[#EFE3D8] text-[#640D19] text-xs font-bold transition cursor-pointer">
+                                <i class="fa-regular fa-file-lines mr-1"></i> Minta Perbaikan Dokumen
                             </button>
-                        </form>
-                        <button type="button" @click="openRejectModal('rejected')"
-                                class="w-full py-3 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold shadow transition">
-                            <i class="fa-regular fa-circle-xmark mr-1"></i> Tolak
-                        </button>
-                    </div>
-                    <button type="button" @click="openRejectModal('revision')"
-                            class="w-full py-2.5 rounded-full bg-[#F7F1EB] hover:bg-[#EFE3D8] text-[#640D19] text-xs font-bold transition">
-                        <i class="fa-regular fa-file-lines mr-1"></i> Minta Perbaikan Dokumen
-                    </button>
+                        </div>
+                    </template>
+
+                    {{-- RINGKASAN KEPUTUSAN JIKA SUDAH DILAKUKAN AKSI (SELURUH BUTTON AKSI HILANG) --}}
+                    <template x-if="selected.status !== 'pending'">
+                        <div class="pt-2 border-t border-[#F4EAE1]">
+                            <template x-if="selected.status === 'approved'">
+                                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3.5 text-xs flex items-start gap-2.5">
+                                    <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+                                    <div>
+                                        <div class="font-bold">Pendaftaran Telah Disetujui</div>
+                                        <p class="text-[11px] text-emerald-700 mt-0.5">Toko seller ini sudah aktif. Pengelolaan lanjutan tersedia di menu Kelola Seller &amp; Toko.</p>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="selected.status === 'revision' || selected.status === 'rejected'">
+                                <div class="bg-[#FDF4F5] border border-[#F2D5D9] text-[#7A202D] rounded-xl p-3.5 text-xs space-y-1">
+                                    <div class="font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-circle-exclamation text-[#B91C1C]"></i>
+                                        <span x-text="selected.status === 'revision' ? 'Menunggu Perbaikan dari Pendaftar' : 'Pendaftaran Telah Ditolak'"></span>
+                                    </div>
+                                    <p class="text-[11px] leading-relaxed" x-text="selected.status_reason || 'Tidak ada catatan tambahan.'"></p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
                 </div>
             </template>
         </div>
     </div>
 
-    {{-- ================= POP-UP MODAL TOLAK / PERBAIKAN (Gambar 4) ================= --}}
+    {{-- ================= POP-UP MODAL TOLAK / PERBAIKAN ================= --}}
     <div x-show="rejectModal" x-cloak
          x-transition.opacity.duration.250ms
          class="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
@@ -217,7 +317,7 @@
                         <div>
                             <div class="text-[10px] font-extrabold tracking-widest text-[#B91C1C] uppercase" x-text="`TINDAKAN VERIFIKASI • ${selected.code}`"></div>
                             <h3 class="text-xl font-extrabold text-[#2B0A0F] mt-0.5"
-                                x-text="decisionType === 'rejected' ? 'Tolak Pendaftaran UMKM' : 'Minta Perbaikan Dokumen'"></h3>
+                                x-text="decisionType === 'rejected' ? 'Tolak Pendaftaran Seller' : 'Minta Perbaikan Dokumen'"></h3>
                             <p class="text-xs text-stone-400" x-text="`${selected.store_name} • Pemilik: ${selected.owner_name}`"></p>
                         </div>
                         <button type="button" @click="rejectModal = false" class="text-stone-400 hover:text-[#640D19] text-lg"><i class="fa-solid fa-xmark"></i></button>
@@ -245,8 +345,8 @@
                         <label class="block text-xs font-bold text-[#2B0A0F]">Dokumen / Data yang Bermasalah</label>
                         @foreach([
                             'KTP Pemilik — Foto buram / NIK tidak terbaca',
-                            'NIB / Izin Usaha Mikro (OSS) — Tidak sesuai nama usaha',
-                            'Foto Produk & Workshop — Belum melampirkan foto asli',
+                            'NIB / Identitas Usaha — Tidak sesuai nama usaha',
+                            'Foto Tempat Usaha — Belum melampirkan foto yang jelas',
                         ] as $preset)
                             <button type="button" @click="toggleReason('{{ $preset }}')"
                                     :class="selectedReasons.includes('{{ $preset }}') ? 'bg-[#F7EAEB] border-[#640D19] text-[#2B0A0F] font-semibold' : 'bg-[#F7F1EB] border-transparent text-stone-600'"
@@ -267,7 +367,7 @@
 
                     <div class="bg-[#FDF4F5] border border-[#F2D5D9] rounded-xl p-3 text-[11px] text-[#7A202D] flex gap-2 items-start">
                         <i class="fa-solid fa-circle-info mt-0.5"></i>
-                        <span>Catatan ini akan dikirimkan langsung ke notifikasi pendaftar, tampil di halaman status verifikasi Seller, dan tercatat pada Audit Log Super Admin.</span>
+                        <span>Catatan ini akan dikirimkan langsung ke notifikasi pendaftar dan tampil di halaman status verifikasi Seller.</span>
                     </div>
 
                     <div class="flex justify-end gap-2.5 pt-2">
@@ -314,6 +414,14 @@ function verifikasiPage(storesMap) {
         },
         statusLabel(s) {
             return { pending: 'Menunggu Verifikasi', revision: 'Perlu Perbaikan', approved: 'Disetujui', rejected: 'Ditolak' }[s] || s;
+        },
+        statusBadgeClass(s) {
+            return {
+                pending:  'bg-[#F5EBD6] text-[#8A6213]',
+                revision: 'bg-[#F9DDE1] text-[#9B1C31]',
+                approved: 'bg-emerald-100 text-emerald-800',
+                rejected: 'bg-red-100 text-red-700',
+            }[s] || 'bg-stone-100 text-stone-600';
         }
     }
 }

@@ -16,11 +16,13 @@ class ChatController extends Controller
 
         if ($isResellerMode && $user->store) {
             $conversations = Conversation::with(['customer', 'product', 'latestMessage'])
+                ->withCount(['messages as unread_count' => fn($q) => $q->where('sender_id', '!=', $user->id)->where('is_read', false)])
                 ->where('store_id', $user->store->id)
                 ->orderByDesc('last_message_at')
                 ->get();
         } else {
             $conversations = Conversation::with(['store', 'product', 'latestMessage'])
+                ->withCount(['messages as unread_count' => fn($q) => $q->where('sender_id', '!=', $user->id)->where('is_read', false)])
                 ->where('customer_id', $user->id)
                 ->orderByDesc('last_message_at')
                 ->get();
@@ -29,6 +31,35 @@ class ChatController extends Controller
         $activeId = $request->integer('c') ?: ($conversations->first()->id ?? null);
         $layout = $isResellerMode ? 'layouts.reseller' : 'layouts.customer';
         return view('chat.index', compact('conversations', 'activeId', 'isResellerMode', 'layout'));
+    }
+
+    // API JSON: Jumlah pesan masuk belum dibaca (untuk badge angka real-time)
+    public function unreadCount(Request $request)
+    {
+        $user = Auth::user();
+        $isResellerMode = $user->role === 'reseller' && $request->get('mode') === 'reseller';
+
+        if ($isResellerMode && $user->store) {
+            $storeId = $user->store->id;
+            $perConversation = Message::selectRaw('conversation_id, COUNT(*) as total')
+                ->whereHas('conversation', fn($q) => $q->where('store_id', $storeId))
+                ->where('sender_id', '!=', $user->id)
+                ->where('is_read', false)
+                ->groupBy('conversation_id')
+                ->pluck('total', 'conversation_id');
+        } else {
+            $perConversation = Message::selectRaw('conversation_id, COUNT(*) as total')
+                ->whereHas('conversation', fn($q) => $q->where('customer_id', $user->id))
+                ->where('sender_id', '!=', $user->id)
+                ->where('is_read', false)
+                ->groupBy('conversation_id')
+                ->pluck('total', 'conversation_id');
+        }
+
+        return response()->json([
+            'total'            => (int) $perConversation->sum(),
+            'per_conversation' => $perConversation,
+        ]);
     }
 
     // Customer memulai chat dengan toko (opsional menyertakan produk yang ditanyakan)

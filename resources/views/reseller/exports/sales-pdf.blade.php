@@ -14,7 +14,7 @@
 
         <div class="flex justify-between items-start pb-4 border-b-2 border-[#640D19]">
             <div>
-                <div class="text-xs font-bold text-[#640D19] tracking-widest">PEARLYS MARKETPLACE UMKM</div>
+                <div class="text-xs font-bold text-[#640D19] tracking-widest">PEARLYS MARKETPLACE</div>
                 <h1 class="text-xl font-extrabold mt-1">LAPORAN PENJUALAN TOKO — {{ strtoupper($store->store_name) }}</h1>
                 <div class="text-xs text-stone-600 mt-1">{{ $store->business_name }} · {{ $store->address }}, {{ $store->city }} · Telp: {{ $store->phone }}</div>
                 <div class="text-xs font-bold mt-1">Periode: {{ $periodLabel }}</div>

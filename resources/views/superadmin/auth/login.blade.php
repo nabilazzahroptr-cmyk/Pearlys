@@ -32,7 +32,7 @@
                 <div class="w-11 h-11 rounded-2xl bg-[#842934] border border-white/15 flex items-center justify-center font-bold text-[#F3D19C] text-lg shadow">P</div>
                 <div>
                     <div class="font-extrabold tracking-widest text-base leading-none">PEARLYS</div>
-                    <div class="text-xs text-rose-200/75 mt-1">Marketplace UMKM Platform</div>
+                    <div class="text-xs text-rose-200/75 mt-1">Marketplace Platform</div>
                 </div>
             </div>
 
@@ -42,11 +42,11 @@
             </div>
 
             <h1 class="text-3xl md:text-[42px] font-extrabold leading-[1.18] tracking-tight max-w-lg">
-                Pusat Kendali & Tata Kelola Marketplace UMKM
+                Pusat Kendali & Tata Kelola Marketplace
             </h1>
 
             <p class="text-sm text-rose-100/80 mt-5 max-w-md leading-relaxed">
-                Kelola verifikasi mitra UMKM, moderasi produk lintas toko, pengawasan transaksi, penanganan pengaduan, hingga laporan pertumbuhan marketplace dalam satu konsol terpadu.
+                Kelola verifikasi mitra Seller, moderasi produk lintas toko, pengawasan transaksi, penanganan pengaduan, hingga laporan pertumbuhan marketplace dalam satu konsol terpadu.
             </p>
         </div>
 
@@ -62,7 +62,7 @@
                 </div>
             </div>
 
-            <div class="text-[11px] text-rose-200/60">© 2026 PEARLYS Marketplace UMKM. Konsol Internal Super Admin.</div>
+            <div class="text-[11px] text-rose-200/60">© 2026 PEARLYS Marketplace. Konsol Internal Super Admin.</div>
         </div>
     </section>
 
@@ -84,7 +84,7 @@
             {{-- Kotak Peringatan Role Guard --}}
             <div class="bg-[#FDF6E3] border border-[#EFE1BE] rounded-2xl p-3.5 text-xs text-[#6B4E16] flex gap-2.5 items-start mb-6 leading-relaxed">
                 <i class="fa-solid fa-shield-halved mt-0.5 text-[#A57A25]"></i>
-                <span>Portal ini dibatasi khusus untuk role <strong>Super Admin</strong>. Akun Seller UMKM dan Customer akan ditolak otomatis.</span>
+                <span>Portal ini dibatasi khusus untuk role <strong>Super Admin</strong>. Akun Seller dan Customer akan ditolak otomatis.</span>
             </div>
 
             @if(session('success'))
@@ -102,8 +102,8 @@
                     <label class="block text-xs font-bold text-[#3A050C] mb-1.5">Email Super Admin</label>
                     <div class="relative">
                         <i class="fa-regular fa-user absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
-                        <input type="email" name="email" value="{{ old('email', 'admin@pearlys.com') }}" required
-                               placeholder="admin@pearlys.com"
+                        <input type="email" name="email" value="{{ old('email') }}" required
+                               placeholder="nama@email.com"
                                class="w-full bg-[#FAF6F1] border border-[#EAE0D5] rounded-xl pl-11 pr-4 py-3 text-sm text-stone-800 focus:outline-none focus:border-[#6D0F1B] transition">
                     </div>
                 </div>
@@ -127,11 +127,6 @@
                     Login ke Dashboard Super Admin <i class="fa-solid fa-arrow-right ml-1.5"></i>
                 </button>
             </form>
-
-            <div class="mt-6 pt-4 border-t border-[#F4EAE1] text-[11px] text-stone-400 flex justify-between">
-                <span>Demo: <code class="text-[#6D0F1B]">admin@pearlys.com</code></span>
-                <span>Pass: <code class="text-[#6D0F1B]">password</code></span>
-            </div>
         </div>
     </section>
 

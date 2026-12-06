@@ -75,10 +75,32 @@
         .ticker-track:hover {
             animation-play-state: paused;
         }
+
+        /* Animasi goyang lonceng notifikasi saat kursor diarahkan */
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(16deg); }
+            40% { transform: rotate(-14deg); }
+            60% { transform: rotate(10deg); }
+            80% { transform: rotate(-8deg); }
+        }
+        .bell-btn:hover i {
+            animation: bellRing 0.65s ease-in-out;
+            display: inline-block;
+            transform-origin: top center;
+        }
     </style>
 </head>
 
 <body class="min-h-screen flex flex-col">
+    @php
+        $siteCms = \App\Models\MarketplaceSetting::getAllMap();
+        $tickerItems = collect(json_decode($siteCms['ticker_items'] ?? '[]', true) ?: [])
+            ->map(fn($t) => trim((string) $t))
+            ->filter(fn($t) => $t !== '')
+            ->values();
+        $tickerIcons = ['fa-gem', 'fa-wand-magic-sparkles', 'fa-star', 'fa-ring'];
+    @endphp
 
     {{-- =========================================================================
          NAVBAR UTAMA (STICKY DI ATAS LAYAR)
@@ -132,6 +154,7 @@
                 $cartCount = \App\Models\Cart::where('user_id', auth()->id())
                 ->whereHas('product', fn ($q) => $q->whereNotNull('image')->where('image', '!=', ''))
                 ->sum('quantity');
+                $customerNotifs = \App\Models\AppNotification::where('user_id', auth()->id())->latest()->take(20)->get();
                 $unreadNotif = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
                 $userStore = \App\Models\Store::where('user_id', auth()->id())->first();
                 $isActiveReseller = auth()->user()->role === 'reseller' || ($userStore && $userStore->status === 'approved');
@@ -141,6 +164,76 @@
                 <a href="{{ route('chat.index') }}" class="w-9 h-9 rounded-full border border-[#EAE0D5] flex items-center justify-center text-[#6D0F1B] hover:bg-[#FAF6F1] transition" title="Chat Penjual">
                     <i class="fa-regular fa-comment-dots"></i>
                 </a>
+
+                <!-- Ikon Lonceng Notifikasi Customer (sebelah Chat, dengan animasi goyang saat hover) -->
+                <div x-data="{ openBell: false }" class="relative">
+                    <button type="button" @click="openBell = !openBell"
+                        class="bell-btn relative w-9 h-9 rounded-full border border-[#EAE0D5] bg-white hover:bg-[#FAF6F1] hover:border-[#6D0F1B]/40 flex items-center justify-center text-[#6D0F1B] transition cursor-pointer"
+                        title="Notifikasi Anda">
+                        <i class="fa-regular fa-bell text-sm"></i>
+                        @if($unreadNotif > 0)
+                        <span class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#B91C1C] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                            {{ $unreadNotif > 99 ? '99+' : $unreadNotif }}
+                        </span>
+                        @endif
+                    </button>
+
+                    <!-- Dropdown Daftar Notifikasi Customer -->
+                    <div x-show="openBell" x-cloak @click.away="openBell = false"
+                        x-transition:enter="transition ease-out duration-200"
+                        x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+                        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                        class="absolute right-0 mt-2 w-80 sm:w-96 max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-[#EFE5DC] overflow-hidden z-50">
+
+                        <div class="bg-[#6D0F1B] text-white px-4 py-3 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-extrabold">Notifikasi Anda</div>
+                                <div class="text-[10px] text-rose-200/85">Update pesanan, pembayaran, &amp; balasan admin</div>
+                            </div>
+                            @if($unreadNotif > 0)
+                            <form action="{{ route('customer.notif.read') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="text-[10px] bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full font-semibold transition cursor-pointer">
+                                    Tandai Dibaca
+                                </button>
+                            </form>
+                            @endif
+                        </div>
+
+                        <div class="max-h-80 overflow-y-auto divide-y divide-[#F4EAE1] text-xs">
+                            @forelse($customerNotifs as $n)
+                            <div class="p-3.5 transition flex items-start justify-between gap-2.5 {{ $n->is_read ? 'bg-white hover:bg-[#FAF6F1]' : 'bg-[#FDF6EC] hover:bg-[#F8EFE2]' }}">
+                                <a href="{{ $n->link ?: route('customer.orders') }}" class="flex items-start gap-3 flex-1 min-w-0">
+                                    <div class="w-8 h-8 rounded-full {{ $n->type === 'warning' ? 'bg-[#9A5208]' : 'bg-[#6D0F1B]' }} text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                                        <i class="fa-solid {{ $n->type === 'warning' ? 'fa-triangle-exclamation' : 'fa-bell' }} text-[11px]"></i>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-extrabold text-[#2B1D14] flex items-center gap-1.5">
+                                            <span class="truncate">{{ $n->title }}</span>
+                                            @if(!$n->is_read)
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#B91C1C] shrink-0"></span>
+                                            @endif
+                                        </div>
+                                        <p class="text-[11px] text-[#5C4A3E] mt-0.5 leading-relaxed">{{ $n->message }}</p>
+                                        <div class="text-[10px] text-[#8E7D78] mt-1">{{ $n->created_at->diffForHumans() }}</div>
+                                    </div>
+                                </a>
+                                <form action="{{ route('customer.notif.delete', $n->id) }}" method="POST" class="shrink-0">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-stone-400 hover:text-red-600 p-1 transition cursor-pointer" title="Hapus Notifikasi">
+                                        <i class="fa-solid fa-xmark text-[11px]"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            @empty
+                            <div class="p-7 text-center text-stone-400 text-xs">
+                                <i class="fa-regular fa-bell-slash text-lg mb-2 block opacity-50"></i>
+                                Belum ada notifikasi terbaru.
+                            </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Ikon Keranjang Belanja + angka jumlah barang -->
                 <a href="{{ route('customer.cart') }}" class="relative w-9 h-9 rounded-full bg-[#6D0F1B] text-white flex items-center justify-center hover:bg-[#520914] shadow-sm transition" title="Keranjang">
@@ -158,9 +251,6 @@
                     <img src="{{ asset('storage/' . auth()->user()->avatar) }}" alt="{{ auth()->user()->name }}" class="w-full h-full object-cover">
                     @else
                     <i class="fa-regular fa-user"></i>
-                    @endif
-                    @if($unreadNotif > 0)
-                    <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-red-600 rounded-full border border-white"></span>
                     @endif
                 </a>
                 @else
@@ -194,7 +284,7 @@
                         <hr class="my-1 border-[#F4EAE1]">
                         <a href="{{ route('reseller.register') }}" class="flex items-center gap-2 px-4 py-2 hover:bg-[#FAF6F1] text-[#6D0F1B] font-bold">
                             <i class="fa-solid fa-store w-4 text-center"></i>
-                            <span>Daftar Reseller</span>
+                            <span>Daftar Seller</span>
                         </a>
                     </div>
                 </div>
@@ -219,21 +309,24 @@
         </div>
 
         {{-- =====================================================================
-             TICKER BAR MAROON GELAP BERJALAN LAYAKNYA IKLAN (MARQUEE)
-             Teks diulang 2x di dalam .ticker-track agar berjalan mulus tanpa putus
+             TICKER BAR MAROON GELAP BERJALAN (100% DARI INPUTAN SUPER ADMIN)
+             Hanya tampil jika Super Admin menambahkan minimal 1 teks berjalan.
         ===================================================================== --}}
+        @if($tickerItems->isNotEmpty())
         <div class="bg-[#4B0811] text-[#F6E8D5] text-[11px] py-2 overflow-hidden">
             <div class="ticker-track">
                 @for ($i = 0; $i < 2; $i++)
                     <div class="flex items-center gap-12 pr-12 whitespace-nowrap tracking-wide">
-                    <span><i class="fa-solid fa-gem text-[#C9A24B] mr-1.5"></i>Sentuhan klasik untuk gaya sehari-hari</span>
-                    <span><i class="fa-solid fa-wand-magic-sparkles text-[#C9A24B] mr-1.5"></i>Detail simpel yang langsung mencuri perhatian</span>
-                    <span><i class="fa-solid fa-star text-[#C9A24B] mr-1.5"></i>Definisi elegan tanpa perlu usaha berlebih</span>
-                    <span><i class="fa-solid fa-ring text-[#C9A24B] mr-1.5"></i>Diskoooon 15%</span>
+                        @foreach($tickerItems as $tIdx => $tText)
+                            <span>
+                                <i class="fa-solid {{ $tickerIcons[$tIdx % count($tickerIcons)] }} text-[#C9A24B] mr-1.5"></i>{{ $tText }}
+                            </span>
+                        @endforeach
+                    </div>
+                @endfor
             </div>
-            @endfor
         </div>
-        </div>
+        @endif
     </header>
 
     {{-- =========================================================================
@@ -323,13 +416,15 @@
     <footer class="bg-[#4B0811] text-[#EBDAD0] mt-16 py-12 text-xs">
         <div class="max-w-7xl mx-auto px-4 md:px-6 grid sm:grid-cols-2 md:grid-cols-4 gap-8">
 
-            <!-- Kolom 1: Brand & Deskripsi Singkat -->
+            <!-- Kolom 1: Brand & Deskripsi Singkat (dari Super Admin) -->
             <div>
                 <div class="font-brand text-xl font-bold tracking-[0.15em] text-[#C9A24B] mb-2">PEARLYS</div>
-                <div class="text-[11px] font-semibold text-white mb-1">Since 2024</div>
-                <p class="text-[11px] text-[#D8BEB1] leading-relaxed">
-                    Mutiara air tawar &amp; perhiasan berlapis emas 18K dari pengrajin UMKM pilihan Indonesia.
-                </p>
+                @if(!empty($siteCms['footer_since']))
+                    <div class="text-[11px] font-semibold text-white mb-1">{{ $siteCms['footer_since'] }}</div>
+                @endif
+                @if(!empty($siteCms['footer_description']))
+                    <p class="text-[11px] text-[#D8BEB1] leading-relaxed">{{ $siteCms['footer_description'] }}</p>
+                @endif
             </div>
 
             <!-- Kolom 2: Menu Navigasi -->
@@ -342,29 +437,37 @@
                     <li><a href="{{ route('blog') }}" class="hover:text-white transition">Blog</a></li>
                     <li><a href="{{ route('customer.orders') }}" class="hover:text-white transition">Pesanan Saya</a></li>
                     @if(auth()->check() && auth()->user()->role === 'reseller')
-                    <li><a href="{{ route('reseller.dashboard') }}" class="hover:text-white transition">Dashboard Reseller</a></li>
+                    <li><a href="{{ route('reseller.dashboard') }}" class="hover:text-white transition">Dashboard Seller</a></li>
                     @else
-                    <li><a href="{{ route('reseller.register') }}" class="hover:text-white transition">Daftar Reseller UMKM</a></li>
+                    <li><a href="{{ route('reseller.register') }}" class="hover:text-white transition">Daftar Seller</a></li>
                     @endif
                 </ul>
             </div>
 
-            <!-- Kolom 3: Kontak Usaha -->
+            <!-- Kolom 3: Kontak Usaha (dari Super Admin) -->
             <div>
                 <div class="font-bold text-white mb-3">Kontak Usaha</div>
                 <ul class="space-y-2 text-[#D8BEB1]">
-                    <li>Email: hello@pearlys.id</li>
-                    <li>WhatsApp: +62 812-3456-7890</li>
+                    @if(!empty($siteCms['footer_email']))
+                        <li>Email: {{ $siteCms['footer_email'] }}</li>
+                    @endif
+                    @if(!empty($siteCms['footer_whatsapp']))
+                        <li>WhatsApp: {{ $siteCms['footer_whatsapp'] }}</li>
+                    @endif
+                    @if(empty($siteCms['footer_email']) && empty($siteCms['footer_whatsapp']))
+                        <li class="text-[#D8BEB1]/60 italic">Belum diatur oleh admin</li>
+                    @endif
                 </ul>
             </div>
 
-            <!-- Kolom 4: Alamat sesuai desain -->
+            <!-- Kolom 4: Alamat (dari Super Admin) -->
             <div>
                 <div class="font-bold text-white mb-3">Alamat</div>
-                <p class="text-[#D8BEB1] leading-relaxed">
-                    GVWQ+2X3, Sumbul, Kec. Sinembah Tj. Muda Hilir,
-                    Kabupaten Deli Serdang, Sumatera Utara 20363
-                </p>
+                @if(!empty($siteCms['footer_address']))
+                    <p class="text-[#D8BEB1] leading-relaxed whitespace-pre-line">{{ $siteCms['footer_address'] }}</p>
+                @else
+                    <p class="text-[#D8BEB1]/60 italic">Belum diatur oleh admin</p>
+                @endif
             </div>
         </div>
     </footer>

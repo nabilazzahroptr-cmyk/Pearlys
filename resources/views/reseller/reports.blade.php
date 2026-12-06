@@ -134,8 +134,8 @@ usort($realProductRows, fn ($a, $b) => $b['subtotal'] <=> $a['subtotal']);
     // Warna 4 batang grafik sesuai gradasi desain Figma
     $barColors = ['#F4E1E4', '#F1DADF', '#9A5B63', '#680B16'];
 
-    // Kode ID UMKM resmi toko
-    $umkmIdCode = '#UMKM-' . ($store->created_at ? $store->created_at->format('Y') : date('Y')) . '-' . str_pad($store->id, 3, '0', STR_PAD_LEFT);
+    // Kode ID Reseller resmi toko
+    $umkmIdCode = '#RSL-' . ($store->created_at ? $store->created_at->format('Y') : date('Y')) . '-' . str_pad($store->id, 3, '0', STR_PAD_LEFT);
     @endphp
 
     <div class="space-y-6">
@@ -299,7 +299,7 @@ usort($realProductRows, fn ($a, $b) => $b['subtotal'] <=> $a['subtotal']);
                             LAPORAN PENJUALAN TOKO — {{ strtoupper($store->store_name) }}
                         </h2>
                         <div class="text-[11px] text-[#7A6A65] mt-0.5">
-                            ID UMKM: {{ $umkmIdCode }} • Periode: {{ $periodLabel }}
+                            ID Seller: {{ $umkmIdCode }} • Periode: {{ $periodLabel }}
                         </div>
                     </div>
                 </div>

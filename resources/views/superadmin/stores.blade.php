@@ -1,5 +1,5 @@
 @extends('layouts.superadmin')
-@section('page_title', 'Kelola UMKM & Toko')
+@section('page_title', 'Kelola Seller & Toko')
 @section('page_subtitle', 'Pengawasan seluruh toko terdaftar, status operasional, riwayat aktivitas, dan tindak lanjut pelanggaran')
 
 @section('header_actions')
@@ -12,7 +12,7 @@
 @php
     $storeDetails = $stores->map(fn($s) => [
         'id'               => $s->id,
-        'code'             => '#UMKM-2026-' . str_pad($s->id, 3, '0', STR_PAD_LEFT),
+        'code'             => '#RSL-2026-' . str_pad($s->id, 3, '0', STR_PAD_LEFT),
         'store_name'       => $s->store_name,
         'business_name'    => $s->business_name,
         'owner_name'       => $s->user->name,

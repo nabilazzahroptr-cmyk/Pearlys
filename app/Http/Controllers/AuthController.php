@@ -22,13 +22,22 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            if (Auth::user()->role === 'superadmin') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withErrors(['email' => 'Akses ditolak! Akun Super Admin tidak dapat masuk melalui halaman login ini.'])
+                    ->withInput($request->only('email', 'auth_mode'));
+            }
+
             $request->session()->regenerate();
             $role = Auth::user()->role;
 
             return match ($role) {
-                'superadmin' => redirect()->route('superadmin.dashboard')->with('success', 'Selamat datang, Super Admin Pearlys!'),
-                'reseller'   => redirect()->route('reseller.dashboard')->with('success', 'Selamat datang di Dashboard Reseller Pearlys!'),
-                default      => redirect()->route('home')->with('success', 'Berhasil login. Selamat berbelanja di Pearlys!'),
+                'reseller' => redirect()->route('reseller.dashboard')->with('success', 'Selamat datang di Dashboard Seller Pearlys!'),
+                default    => redirect()->route('home')->with('success', 'Berhasil login. Selamat berbelanja di Pearlys!'),
             };
         }
 
@@ -76,14 +85,18 @@ class AuthController extends Controller
         $existingStore = Auth::check()
             ? Store::where('user_id', Auth::id())->first()
             : null;
-        $categories = \App\Models\Category::where('is_active', true)->orderBy('name')->get();
+        $categories = \App\Models\Category::where('is_active', true)->where('type', 'store')->orderBy('name')->get();
+        if ($categories->isEmpty()) {
+            $categories = \App\Models\Category::where('is_active', true)->orderBy('name')->get();
+        }
 
         return view('auth.register-reseller', compact('existingStore', 'categories'));
     }
 
     public function submitResellerRegister(Request $request)
     {
-        $isLogged = Auth::check();
+        $isLogged      = Auth::check();
+        $existingStore = $isLogged ? Store::where('user_id', Auth::id())->first() : null;
 
         $rules = [
             'business_name' => 'required|string|max:150',
@@ -94,10 +107,10 @@ class AuthController extends Controller
             'city'          => 'required|string|max:100',
             'description'   => 'required|string',
             'address'       => 'required|string',
-            'ktp_photo'     => 'nullable|image|max:4096',
-            'store_photo'   => 'nullable|image|max:4096',
-            'business_doc'  => 'nullable|file|max:4096',
-            'other_doc'     => 'nullable|file|max:4096',
+            'ktp_photo'     => ($existingStore?->ktp_photo ? 'nullable' : 'required') . '|image|max:4096',
+            'store_photo'   => ($existingStore?->store_photo ? 'nullable' : 'required') . '|image|max:4096',
+            'business_doc'  => ($existingStore?->business_doc ? 'nullable' : 'required') . '|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'other_doc'     => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
             'agree_docs'    => 'accepted',
         ];
 
@@ -108,7 +121,16 @@ class AuthController extends Controller
             $rules['password'] = 'required|min:6|confirmed';
         }
 
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'ktp_photo.required'    => 'Foto KTP Pemilik wajib diunggah.',
+            'ktp_photo.image'       => 'Foto KTP Pemilik harus berupa file gambar (JPG/PNG).',
+            'store_photo.required'  => 'Foto Tempat Usaha wajib diunggah.',
+            'store_photo.image'     => 'Foto Tempat Usaha harus berupa file gambar (JPG/PNG).',
+            'business_doc.required' => 'Dokumen Identitas Usaha (NIB) wajib diunggah.',
+            'business_doc.mimes'    => 'Identitas Usaha (NIB) harus berupa gambar (JPG/PNG) atau PDF.',
+            'other_doc.mimes'       => 'Dokumen Lainnya harus berupa gambar (JPG/PNG) atau PDF.',
+            'agree_docs.accepted'   => 'Anda wajib menyetujui pernyataan keaslian dokumen.',
+        ]);
 
         if (!$isLogged) {
             $user = User::create([
@@ -147,7 +169,7 @@ class AuthController extends Controller
         foreach (User::where('role', 'superadmin')->get() as $admin) {
             AppNotification::send(
                 $admin->id,
-                'Pendaftaran / Pembaruan UMKM',
+                'Pendaftaran / Pembaruan Seller',
                 "Toko {$data['store_name']} ({$data['business_name']}) menunggu verifikasi.",
                 'umkm',
                 route('superadmin.umkm')
@@ -155,6 +177,6 @@ class AuthController extends Controller
         }
 
         return redirect()->route('reseller.register')
-            ->with('success', 'Pendaftaran reseller berhasil dikirim! Toko Anda sedang ditinjau oleh Super Admin.');
+            ->with('success', 'Pendaftaran seller berhasil dikirim! Toko Anda sedang ditinjau oleh Super Admin.');
     }
 }

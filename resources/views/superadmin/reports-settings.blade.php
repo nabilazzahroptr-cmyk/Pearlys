@@ -35,7 +35,7 @@
                 </div>
                 <div class="flex gap-4 text-xs pt-1">
                     @php $prefs = auth()->user()->notif_preferences ?? []; @endphp
-                    <label><input type="checkbox" name="notif_umkm" value="1" @checked($prefs['umkm'] ?? true)> Notif UMKM</label>
+                    <label><input type="checkbox" name="notif_umkm" value="1" @checked($prefs['umkm'] ?? true)> Notif Seller</label>
                     <label><input type="checkbox" name="notif_complaint" value="1" @checked($prefs['complaint'] ?? true)> Notif Pengaduan</label>
                     <label><input type="checkbox" name="notif_voucher" value="1" @checked($prefs['voucher'] ?? true)> Notif Voucher</label>
                 </div>
@@ -49,7 +49,7 @@
         <div>
             <h2 class="font-bold text-lg">Kelola Voucher Marketplace (Super Admin)</h2>
             <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded mt-1 border border-amber-200">
-                <i class="fa-solid fa-circle-info mr-1"></i> Voucher yang dibuat Super Admin berlaku pada <strong>skala marketplace</strong> dan terpisah dari voucher toko milik reseller.
+                <i class="fa-solid fa-circle-info mr-1"></i> Voucher yang dibuat Super Admin berlaku pada <strong>skala marketplace</strong> dan terpisah dari voucher toko milik seller.
             </p>
         </div>
 

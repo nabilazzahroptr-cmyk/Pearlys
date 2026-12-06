@@ -47,7 +47,7 @@ return $name ?: 'Perhiasan';
 $productsPayload = $realProducts->map(fn ($p) => [
 'id' => $p->id,
 'name' => $p->name,
-'category' => $categoryDisplayName($p->category->name ?? null),
+'category' => $p->display_category_name,
 'price' => 'Rp ' . number_format($p->price, 0, ',', '.'),
 'stock' => $p->stock,
 'sold' => $p->sold_count,
@@ -76,7 +76,7 @@ $productsPayload = $realProducts->map(fn ($p) => [
 
     {{-- =====================================================================
          1. KARTU RINGKASAN PROFIL TOKO (KARTU PUTIH MELAYANG ATAS)
-         Menampilkan logo toko, nama toko + lencana UMKM Terverifikasi,
+         Menampilkan logo toko, nama toko + lencana Reseller Terverifikasi,
          deskripsi singkat, kota, rating & terjual real, serta Kategori Utama.
     ===================================================================== --}}
     <section class="bg-white rounded-[22px] border border-[#EFE5DC] p-6 sm:p-7 shadow-[0_12px_32px_rgba(58,5,12,0.07)] flex flex-wrap items-center justify-between gap-5">
@@ -102,7 +102,7 @@ $productsPayload = $realProducts->map(fn ($p) => [
                     </h2>
                     <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#216E4E] text-white text-[10px] font-bold tracking-wide">
                         <i class="fa-solid fa-circle-check text-[10px]"></i>
-                        <span>UMKM Terverifikasi</span>
+                        <span>Seller Terverifikasi</span>
                     </span>
                 </div>
 
@@ -154,7 +154,7 @@ $productsPayload = $realProducts->map(fn ($p) => [
             @foreach($categories as $c)
             <a href="{{ route('reseller.store', ['category' => $c->id, 'q' => $q]) }}"
                 class="px-4 py-2 rounded-full transition {{ (string) $catId === (string) $c->id ? 'bg-[#680B16] text-white font-bold shadow-sm' : 'bg-[#F5EBE6] hover:bg-[#EFE0D9] text-[#5C4A3E] font-semibold' }}">
-                {{ $categoryDisplayName($c->name) }}
+                {{ $c->name }}
             </a>
             @endforeach
         </div>
@@ -181,7 +181,7 @@ $productsPayload = $realProducts->map(fn ($p) => [
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         @foreach($realProducts as $p)
         @php
-        $catLabel = $categoryDisplayName($p->category->name ?? null);
+        $catLabel = $p->display_category_name;
         $statusLabel = $p->stock <= 0 ? 'Habis' : ($p->is_active ? 'Aktif' : 'Nonaktif');
             $statusClass = $p->stock <= 0
                 ? 'bg-[#EFE4D3] text-[#7A5912]'

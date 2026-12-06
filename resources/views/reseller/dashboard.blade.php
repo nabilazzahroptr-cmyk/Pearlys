@@ -14,10 +14,10 @@
 </div>
 @endsection
 
-{{-- Nama Toko & Lencana Centang Hijau UMKM Terverifikasi --}}
+{{-- Nama Toko & Lencana Centang Hijau Reseller Terverifikasi --}}
 @section('page_title', $store->store_name)
 @section('title_badge')
-<i class="fa-solid fa-circle-check text-[#216E4E] text-sm" title="UMKM Terverifikasi"></i>
+<i class="fa-solid fa-circle-check text-[#216E4E] text-sm" title="Seller Terverifikasi"></i>
 @endsection
 @section('page_subtitle', 'Dashboard ringkasan toko, pesanan masuk, dan performa penjualan')
 
@@ -70,8 +70,13 @@ default => ['label' => ucfirst(str_replace('_', ' ', $status)), 'class' => 'bg-[
             <div class="text-2xl sm:text-[26px] font-extrabold text-[#231012] mt-2 tracking-tight">
                 {{ $totalProducts }}
             </div>
-            <div class="text-[11px] text-[#8E7D78] mt-1.5">
-                {{ $activeProducts }} aktif dijual
+            <div class="text-[11px] text-[#8E7D78] mt-1.5 flex items-center justify-between gap-2">
+                <span>{{ $activeProducts }} aktif dijual</span>
+                @if(($lowStockCount ?? 0) > 0)
+                    <a href="{{ route('reseller.products', ['card' => 'low_stock']) }}" class="text-[#B47A14] font-bold hover:underline">
+                        {{ $lowStockCount }} menipis
+                    </a>
+                @endif
             </div>
         </div>
 
@@ -237,94 +242,127 @@ default => ['label' => ucfirst(str_replace('_', ' ', $status)), 'class' => 'bg-[
 
 
     {{-- =====================================================================
-         3. GRAFIK TREN 3 PRODUK TERLARIS (6 BULAN TERAKHIR)
-         Data dikirim lewat atribut JSON aman agar tidak rusak oleh auto-format.
+         3. GRAFIK PENJUALAN & STOK SESUAI PRODUK YANG DIJUAL RESELLER
     ===================================================================== --}}
-    @if(!empty($chartSeries))
-    <section class="bg-white rounded-[22px] border border-[#EFE5DC] p-6 sm:p-7 shadow-[0_12px_32px_rgba(58,5,12,0.07)]">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-5">
+    <section x-data="{ chartTab: 'products' }" class="bg-white rounded-[22px] border border-[#EFE5DC] p-6 sm:p-7 shadow-[0_12px_32px_rgba(58,5,12,0.07)]">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
             <div>
-                <h2 class="font-extrabold text-base text-[#231012] tracking-tight">
-                    Grafik Tren 3 Produk Terlaris
-                </h2>
-                <p class="text-xs text-[#8E7D78] mt-0.5">
-                    Perbandingan jumlah unit terjual dari 3 produk paling diminati (6 bulan terakhir)
-                </p>
+                <h2 class="font-extrabold text-base text-[#231012] tracking-tight"
+                    x-text="chartTab === 'products' ? 'Grafik Performa Produk Toko Anda' : 'Grafik Tren 3 Produk Terlaris (6 Bulan)'"></h2>
+                <p class="text-xs text-[#8E7D78] mt-0.5"
+                   x-text="chartTab === 'products' ? 'Data unit terjual dan sisa stok dari setiap produk yang Anda jual saat ini' : 'Perbandingan jumlah unit terjual dari 3 produk paling diminati (6 bulan terakhir)'"></p>
             </div>
-            <span class="px-3.5 py-1 rounded-full bg-[#F6EDE7] text-[#680B16] text-xs font-bold">
-                Top 3 Best Seller
-            </span>
+            <div class="inline-flex bg-[#F6EDE7] p-1 rounded-full text-xs font-bold">
+                <button type="button" @click="chartTab = 'products'"
+                        :class="chartTab === 'products' ? 'bg-[#680B16] text-white shadow-sm' : 'text-[#680B16]'"
+                        class="px-4 py-1.5 rounded-full transition cursor-pointer">
+                    Per Produk Toko
+                </button>
+                <button type="button" @click="chartTab = 'trend'"
+                        :class="chartTab === 'trend' ? 'bg-[#680B16] text-white shadow-sm' : 'text-[#680B16]'"
+                        class="px-4 py-1.5 rounded-full transition cursor-pointer">
+                    Tren 6 Bulan (Top 3)
+                </button>
+            </div>
         </div>
 
-        <div class="h-64">
-            <canvas id="topProductsLineChart"></canvas>
-        </div>
-    </section>
+        @if(!empty($productPerformance))
+            <div x-show="chartTab === 'products'" class="h-64">
+                <canvas id="storeProductsBarChart"></canvas>
+            </div>
+            <div x-show="chartTab === 'trend'" x-cloak class="h-64">
+                <canvas id="topProductsLineChart"></canvas>
+            </div>
 
-    <!-- Data JSON Grafik (dipisahkan di elemen script JSON agar aman dari formatter editor) -->
-    <script id="chart-series-json" type="application/json">
-        @json($chartSeries)
-    </script>
-    <script id="chart-months-json" type="application/json">
-        @json($chartMonths)
-    </script>
+            <script id="chart-products-json" type="application/json">@json($productPerformance)</script>
+            <script id="chart-series-json" type="application/json">@json($chartSeries)</script>
+            <script id="chart-months-json" type="application/json">@json($chartMonths)</script>
 
-    <!-- Script Chart.js untuk Merender Grafik Garis Tren Produk Terlaris -->
-    <script>
-        (function() {
-            const canvas = document.getElementById('topProductsLineChart');
-            const seriesEl = document.getElementById('chart-series-json');
-            const monthsEl = document.getElementById('chart-months-json');
-            if (!canvas || !seriesEl || !monthsEl || typeof Chart === 'undefined') return;
+            <script>
+                (function() {
+                    if (typeof Chart === 'undefined') return;
 
-            const seriesData = JSON.parse(seriesEl.textContent || '[]');
-            const monthLabels = JSON.parse(monthsEl.textContent || '[]');
-
-            new Chart(canvas, {
-                type: 'line',
-                data: {
-                    labels: monthLabels,
-                    datasets: seriesData.map(function(s) {
-                        return {
-                            label: s.label,
-                            data: s.data,
-                            borderColor: s.color,
-                            backgroundColor: s.color + '20',
-                            borderWidth: 2.5,
-                            pointRadius: 4,
-                            pointHoverRadius: 6,
-                            tension: 0.35,
-                            fill: false
-                        };
-                    })
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                usePointStyle: true,
-                                font: {
-                                    size: 11
+                    // 1. Bar Chart: Per Produk Toko (Terjual vs Sisa Stok)
+                    const barCanvas = document.getElementById('storeProductsBarChart');
+                    const prodPerf  = JSON.parse(document.getElementById('chart-products-json')?.textContent || '[]');
+                    if (barCanvas && prodPerf.length) {
+                        new Chart(barCanvas, {
+                            type: 'bar',
+                            data: {
+                                labels: prodPerf.map(p => p.label),
+                                datasets: [
+                                    {
+                                        label: 'Unit Terjual',
+                                        data: prodPerf.map(p => p.sold),
+                                        backgroundColor: '#680B16',
+                                        borderRadius: 8,
+                                        maxBarThickness: 36,
+                                    },
+                                    {
+                                        label: 'Sisa Stok',
+                                        data: prodPerf.map(p => p.stock),
+                                        backgroundColor: '#C9A24B',
+                                        borderRadius: 8,
+                                        maxBarThickness: 36,
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { position: 'bottom', labels: { usePointStyle: true, font: { size: 11 } } }
+                                },
+                                scales: {
+                                    y: { beginAtZero: true, ticks: { precision: 0 } }
                                 }
                             }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0
-                            }
-                        }
+                        });
                     }
-                }
-            });
-        })();
-    </script>
-    @endif
+
+                    // 2. Line Chart: Tren 6 Bulan Top 3 Produk Terlaris
+                    const lineCanvas  = document.getElementById('topProductsLineChart');
+                    const seriesData  = JSON.parse(document.getElementById('chart-series-json')?.textContent || '[]');
+                    const monthLabels = JSON.parse(document.getElementById('chart-months-json')?.textContent || '[]');
+                    if (lineCanvas && seriesData.length) {
+                        new Chart(lineCanvas, {
+                            type: 'line',
+                            data: {
+                                labels: monthLabels,
+                                datasets: seriesData.map(function(s) {
+                                    return {
+                                        label: s.label,
+                                        data: s.data,
+                                        borderColor: s.color,
+                                        backgroundColor: s.color + '20',
+                                        borderWidth: 2.5,
+                                        pointRadius: 4,
+                                        pointHoverRadius: 6,
+                                        tension: 0.35,
+                                        fill: false
+                                    };
+                                })
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { position: 'bottom', labels: { usePointStyle: true, font: { size: 11 } } }
+                                },
+                                scales: {
+                                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                                }
+                            }
+                        });
+                    }
+                })();
+            </script>
+        @else
+            <div class="py-10 text-center text-xs text-[#8E7D78]">
+                Belum ada produk di toko Anda. Tambahkan produk di menu <strong>Kelola Produk</strong> agar grafik performa tampil otomatis.
+            </div>
+        @endif
+    </section>
 
 </div>
 @endsection

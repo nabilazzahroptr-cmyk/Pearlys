@@ -9,7 +9,7 @@
 @php
 /*
 |--------------------------------------------------------------------------
-| FILTER TOKO REAL UMKM (MENYEMBUNYIKAN TOKO DUMMY BAWAAN DATABASE)
+| FILTER TOKO REAL RESELLER (MENYEMBUNYIKAN TOKO DUMMY BAWAAN DATABASE)
 |--------------------------------------------------------------------------
 | Hanya menampilkan toko seller yang benar-benar sudah memposting produk
 | beserta fotonya. Jika belum ada seller yang mendaftar & upload produk,
@@ -224,14 +224,11 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
 
 
     {{-- =====================================================================
-         4. RIWAYAT BANTUAN & NOTIFIKASI CUSTOMER (REAL DARI DATABASE)
-         Menampilkan balasan Super Admin & notifikasi terbaru secara rapi.
+         4. RIWAYAT BANTUAN & BALASAN ADMIN (REAL DARI DATABASE)
+         Notifikasi telah dipindahkan ke ikon lonceng di navbar atas.
     ===================================================================== --}}
-    @if($complaints->isNotEmpty() || $notifications->isNotEmpty())
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-7 mt-10 items-start">
-
-        <!-- Kiri (7 Kolom): Riwayat Pusat Bantuan & Balasan Super Admin -->
-        <div class="lg:col-span-7 bg-white rounded-[24px] p-6 border border-[#EFE5DC] shadow-[0_8px_24px_rgba(58,5,12,0.06)]">
+    <section class="mt-10">
+        <div class="bg-white rounded-[24px] p-6 border border-[#EFE5DC] shadow-[0_8px_24px_rgba(58,5,12,0.06)]">
             <h3 class="font-extrabold text-sm sm:text-base text-[#680B16] pb-3.5 border-b border-[#EFE5DC]">
                 Riwayat Bantuan &amp; Balasan Admin
             </h3>
@@ -259,42 +256,7 @@ return $order->items()->whereHas('product', fn ($q) => $q->whereNotNull('image')
                 @endforelse
             </div>
         </div>
-
-        <!-- Kanan (5 Kolom): Notifikasi Customer -->
-        <div class="lg:col-span-5 bg-white rounded-[24px] p-6 border border-[#EFE5DC] shadow-[0_8px_24px_rgba(58,5,12,0.06)]">
-            <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-[#EFE5DC]">
-                <h3 class="font-extrabold text-sm sm:text-base text-[#680B16]">Notifikasi Anda</h3>
-                @if($notifications->where('is_read', false)->isNotEmpty())
-                <form action="{{ route('customer.notif.read') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="text-[11px] font-bold text-[#680B16] hover:underline cursor-pointer">
-                        Tandai Dibaca
-                    </button>
-                </form>
-                @endif
-            </div>
-
-            <div class="space-y-3 mt-4">
-                @forelse($notifications as $n)
-                <!-- Kartu Notifikasi bergaya krem-emas & ikon bulat sesuai desain PEARLYS -->
-                <div class="rounded-[18px] p-4 border flex items-start gap-3.5 transition {{ $n->is_read ? 'bg-[#FAF6F1] border-[#EFE5DC]' : 'bg-[#EFE8DC] border-[#CEB696]' }}">
-                    <div class="w-9 h-9 rounded-full {{ $n->type === 'warning' ? 'bg-[#9A5208]' : 'bg-[#680B16]' }} text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <i class="fa-solid {{ $n->type === 'warning' ? 'fa-lock' : 'fa-bell' }} text-xs"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="font-extrabold text-xs text-[#2B1D14]">{{ $n->title }}</div>
-                        <p class="text-[11px] text-[#5C4A3E] mt-0.5 leading-relaxed">{{ $n->message }}</p>
-                        <div class="text-[10px] text-[#8E7D78] mt-1.5">{{ $n->created_at->diffForHumans() }}</div>
-                    </div>
-                </div>
-                @empty
-                <p class="text-xs text-[#8E7D78]">Belum ada notifikasi terbaru.</p>
-                @endforelse
-            </div>
-        </div>
-
     </section>
-    @endif
 
 </div>
 @endsection

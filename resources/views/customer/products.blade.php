@@ -7,53 +7,10 @@
 @section('content')
 
 @php
-/*
-|--------------------------------------------------------------------------
-| PEMETAAN NAMA KATEGORI (KHUSUS TAMPILAN FRONTEND)
-|--------------------------------------------------------------------------
-| Mengubah nama kategori dari database menjadi label desain:
-| Necklace, Bracelet, Earrings, Rings — tanpa menyentuh database temanmu!
-*/
-$categoryLabel = function ($name) {
-$lower = strtolower($name ?? '');
-if (str_contains($lower, 'kalung') || str_contains($lower, 'necklace')) return 'Necklace';
-if (str_contains($lower, 'gelang') || str_contains($lower, 'bracelet')) return 'Bracelet';
-if (str_contains($lower, 'anting') || str_contains($lower, 'earring')) return 'Earrings';
-if (str_contains($lower, 'cincin') || str_contains($lower, 'ring')) return 'Rings';
-return null; // Kategori lain disembunyikan dari 4 pill utama
-};
+// Seluruh kategori aktif dari Super Admin otomatis tampil di sebelah pill "Semua"
+$displayCategories = collect($categories ?? [])->values();
 
-// Urutan pill kategori persis seperti gambar desain
-$categoryOrder = [
-'Necklace' => 1,
-'Bracelet' => 2,
-'Earrings' => 3,
-'Rings' => 4,
-];
-
-// Menyaring dan mengurutkan kategori dari database untuk ditampilkan di tombol pill
-$displayCategories = $categories
-->map(function ($cat) use ($categoryLabel) {
-$cat->display_name = $categoryLabel($cat->name);
-return $cat;
-})
-->filter(fn ($cat) => !is_null($cat->display_name))
-->sortBy(fn ($cat) => $categoryOrder[$cat->display_name] ?? 99);
-
-/*
-|--------------------------------------------------------------------------
-| FILTER PRODUK REAL DARI SELLER
-|--------------------------------------------------------------------------
-| Hanya menampilkan produk yang benar-benar sudah diposting beserta fotonya
-| oleh Seller/Reseller UMKM (kolom image tidak kosong).
-| Jika customer memilih filter Warna (Silver / RoseGold / Gold), sistem juga
-| mencocokkannya dengan nama, material, atau deskripsi produk secara otomatis.
-*/
 $uploadedProducts = $products->getCollection()->filter(function ($p) {
-    if (empty($p->image)) {
-        return false;
-    }
-
     if (request()->filled('color')) {
         $needle = strtolower(str_replace(' ', '', request('color')));
         $haystack = strtolower(str_replace(' ', '', ($p->name ?? '') . ' ' . ($p->material ?? '') . ' ' . ($p->description ?? '')));
@@ -247,9 +204,9 @@ $filterUrl = function (string $key, ?string $value) {
             </div>
         </div>
 
-        <!-- BARIS PILL KATEGORI (Semua, Necklace, Bracelet, Earrings, Rings) -->
+        <!-- BARIS PILL KATEGORI (Semua + seluruh kategori aktif dari Super Admin) -->
         <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
-            <a href="{{ url()->current() }}"
+            <a href="{{ $filterUrl('category', null) }}"
                 class="px-5 py-1.5 rounded-full text-xs font-semibold transition {{ !request('category') ? 'bg-[#680B16] text-white shadow-[0_3px_10px_rgba(104,11,22,0.22)]' : 'bg-white text-[#3A2628] border border-[#EAE0D6] shadow-[0_3px_10px_rgba(58,5,12,0.07)] hover:border-[#680B16]' }}">
                 Semua
             </a>
@@ -257,7 +214,7 @@ $filterUrl = function (string $key, ?string $value) {
             @foreach($displayCategories as $cat)
             <a href="{{ url()->current() }}?{{ http_build_query(array_merge(request()->except('page'), ['category' => $cat->id])) }}"
                 class="px-5 py-1.5 rounded-full text-xs font-semibold transition {{ request('category') == $cat->id ? 'bg-[#680B16] text-white shadow-[0_3px_10px_rgba(104,11,22,0.22)]' : 'bg-white text-[#3A2628] border border-[#EAE0D6] shadow-[0_3px_10px_rgba(58,5,12,0.07)] hover:border-[#680B16]' }}">
-                {{ $cat->display_name }}
+                {{ $cat->name }}
             </a>
             @endforeach
 
@@ -279,15 +236,19 @@ $filterUrl = function (string $key, ?string $value) {
     <section class="mt-7">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @forelse($uploadedProducts as $p)
-            <!-- Kartu Produk Real Hasil Postingan Seller UMKM -->
+            <!-- Kartu Produk Real Hasil Postingan Seller -->
             <div class="group bg-white rounded-[20px] p-4 border border-[#F0E7DF] shadow-[0_8px_24px_rgba(58,5,12,0.07)] hover:shadow-[0_12px_30px_rgba(58,5,12,0.12)] transition-all duration-300 flex flex-col">
 
                 <!-- Kotak Foto Produk Asli dari Upload Seller (folder storage/) -->
                 <div class="relative aspect-[1/1.18] rounded-[14px] overflow-hidden bg-[#F5ECE5] flex items-center justify-center">
-                    <a href="{{ route('product.detail', $p->slug) }}" class="w-full h-full block">
+                    <a href="{{ route('product.detail', $p->slug) }}" class="w-full h-full flex items-center justify-center">
+                        @if($p->image)
                         <img src="{{ asset('storage/' . $p->image) }}"
                             alt="{{ $p->name }}"
                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        @else
+                        <i class="fa-solid fa-gem text-4xl text-[#C8A14B]/50"></i>
+                        @endif
                     </a>
 
                     <!-- Badge Status Real Berdasarkan Stok & Jumlah Pesanan (Bukan Palsu) -->
@@ -301,21 +262,9 @@ $filterUrl = function (string $key, ?string $value) {
                         </span>
                         @else
                         <span class="absolute top-3 left-3 bg-[#C8A14B] text-[#2A1517] text-[10px] font-semibold px-3 py-1 rounded-full shadow-sm">
-                            Produk UMKM
+                            Produk Seller
                         </span>
                         @endif
-
-                        <!-- Tombol Wishlist Hati (khusus customer yang sudah login) -->
-                        @auth
-                        <form action="{{ route('customer.wishlist.toggle', $p->id) }}" method="POST" class="absolute top-3 right-3">
-                            @csrf
-                            <button type="submit"
-                                aria-label="Simpan ke Wishlist"
-                                class="w-7 h-7 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center transition cursor-pointer {{ in_array($p->id, $wishlistIds ?? []) ? 'text-[#680B16]' : 'text-stone-400' }}">
-                                <i class="fa-solid fa-heart text-xs"></i>
-                            </button>
-                        </form>
-                        @endauth
                 </div>
 
                 <!-- Informasi Produk Real: Nama, Kategori, Toko Penjual, Harga, Rating, & Tombol Beli -->
@@ -326,9 +275,9 @@ $filterUrl = function (string $key, ?string $value) {
                         {{ $p->name }}
                     </a>
 
-                    <!-- Label Kategori & Nama Toko Seller UMKM -->
+                    <!-- Label Kategori & Nama Toko Seller -->
                     <div class="flex items-center justify-between gap-2 text-[11px] text-[#8E7D78] mt-1">
-                        <span>{{ $categoryLabel($p->category->name) ?? $p->category->name }}</span>
+                        <span>{{ $p->display_category_name }}</span>
                         @if($p->store)
                         <a href="{{ route('store.profile', $p->store->id) }}"
                             class="inline-flex items-center gap-1 text-[#680B16] font-semibold hover:underline truncate max-w-[130px]"
@@ -339,12 +288,19 @@ $filterUrl = function (string $key, ?string $value) {
                         @endif
                     </div>
 
-                    <!-- Harga Produk, Rating Asli, & Jumlah Terjual -->
-                    <div class="flex items-center justify-between mt-3">
-                        <span class="font-extrabold text-sm text-[#680B16]">
-                            Rp {{ number_format($p->price, 0, ',', '.') }}
-                        </span>
-                        <span class="text-xs font-semibold text-[#3A2628] flex items-center gap-1">
+                    <!-- Harga Produk (+ Harga Coret), Rating Asli, & Jumlah Terjual -->
+                    <div class="flex items-start justify-between gap-2 mt-3">
+                        <div>
+                            <div class="font-extrabold text-sm text-[#680B16]">
+                                Rp {{ number_format($p->price, 0, ',', '.') }}
+                            </div>
+                            @if($p->compare_price && $p->compare_price > $p->price)
+                            <div class="text-[11px] text-[#9A8B86] line-through">
+                                Rp {{ number_format($p->compare_price, 0, ',', '.') }}
+                            </div>
+                            @endif
+                        </div>
+                        <span class="text-xs font-semibold text-[#3A2628] flex items-center gap-1 shrink-0">
                             <span class="text-[#680B16]">★</span> {{ $p->avgRating() }}
                             <span class="text-[10px] font-normal text-[#8E7D78]">({{ $p->sold_count ?? 0 }} terjual)</span>
                         </span>
@@ -392,12 +348,12 @@ $filterUrl = function (string $key, ?string $value) {
                 <!-- Pesan standar e-commerce jika belum ada seller yang memposting produk -->
                 <p class="font-bold text-base text-[#231012]">Belum Ada Produk yang Diposting Seller</p>
                 <p class="text-xs text-[#8E7D78] mt-1.5 max-w-md mx-auto leading-relaxed">
-                    Katalog perhiasan akan otomatis tampil di sini setelah Seller/UMKM memposting produk beserta fotonya.
+                    Katalog perhiasan akan otomatis tampil di sini setelah Seller memposting produk beserta fotonya.
                 </p>
                 <a href="{{ route('reseller.register') }}"
                     class="mt-5 inline-flex items-center gap-2 bg-[#680B16] text-white text-xs font-semibold px-6 py-2.5 rounded-full hover:bg-[#4F0811] transition shadow-sm">
                     <i class="fa-solid fa-store text-[11px]"></i>
-                    <span>Daftar &amp; Upload Produk UMKM</span>
+                    <span>Daftar &amp; Upload Produk</span>
                 </a>
                 @endif
             </div>

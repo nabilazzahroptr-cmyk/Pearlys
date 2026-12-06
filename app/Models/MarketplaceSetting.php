@@ -17,4 +17,9 @@ class MarketplaceSetting extends Model
     {
         static::updateOrCreate(['key' => $key], ['value' => $value]);
     }
+
+    public static function getAllMap(): array
+    {
+        return static::pluck('value', 'key')->toArray();
+    }
 }

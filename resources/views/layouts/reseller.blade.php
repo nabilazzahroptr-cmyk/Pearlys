@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Seller UMKM Center — Pearlys')</title>
+    <title>@yield('title', 'Seller Center — Pearlys')</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -35,12 +35,13 @@
 @php
     $myStore       = \App\Models\Store::where('user_id', auth()->id())->first();
     $badgeOrders   = $myStore ? \App\Models\Order::where('store_id', $myStore->id)->whereIn('status', ['pending_payment', 'processing', 'ready_to_ship'])->count() : 0;
+    $badgeChats    = $myStore ? \App\Models\Message::whereHas('conversation', fn($q) => $q->where('store_id', $myStore->id))->where('sender_id', '!=', auth()->id())->where('is_read', false)->count() : 0;
     $badgeWarnings = $myStore ? \App\Models\Warning::where('store_id', $myStore->id)->where('status', '!=', 'resolved')->count() : 0;
     $badgeReviews  = $myStore ? \App\Models\Review::whereHas('product', fn($p) => $p->where('store_id', $myStore->id))->whereNull('seller_reply')->count() : 0;
     $bellNotifs    = \App\Models\AppNotification::where('user_id', auth()->id())->where('type', '!=', 'order')->latest()->take(20)->get();
 @endphp
 
-{{-- ================= SIDEBAR MAROON SELLER UMKM CENTER ================= --}}
+{{-- ================= SIDEBAR MAROON SELLER CENTER ================= --}}
 <aside class="w-64 bg-[#640D19] text-rose-100/85 flex flex-col shrink-0 min-h-screen sticky top-0 h-screen">
     <div class="px-5 py-5 flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-[#842934] border border-white/15 flex items-center justify-center font-extrabold text-[#F3D19C] text-sm">
@@ -48,7 +49,7 @@
         </div>
         <div class="min-w-0">
             <div class="text-white font-extrabold text-sm leading-tight truncate">{{ $myStore->store_name ?? 'Toko Saya' }}</div>
-            <div class="text-[11px] text-[#E6B8BE] mt-0.5">Seller UMKM Center</div>
+            <div class="text-[11px] text-[#E6B8BE] mt-0.5">Seller Center</div>
         </div>
     </div>
 
@@ -72,8 +73,9 @@
         <a href="{{ route('reseller.reports') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('reseller.reports') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
             <i class="fa-solid fa-chart-column w-4 text-center opacity-85"></i> Laporan Penjualan
         </a>
-        <a href="{{ route('chat.index', ['mode' => 'reseller']) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('chat.index') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
-            <i class="fa-regular fa-comments w-4 text-center opacity-85"></i> Chat Customer
+        <a href="{{ route('chat.index', ['mode' => 'reseller']) }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('chat.index') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
+            <span class="flex items-center gap-3"><i class="fa-regular fa-comments w-4 text-center opacity-85"></i> Chat Customer</span>
+            <span id="reseller-chat-badge" class="{{ $badgeChats > 0 ? '' : 'hidden' }} bg-[#D4B46A] text-[#3A050C] text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $badgeChats > 99 ? '99+' : $badgeChats }}</span>
         </a>
         <a href="{{ route('reseller.reviews') }}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('reseller.reviews') ? 'bg-[#4A0811] text-white font-semibold' : 'hover:bg-white/10' }}">
             <span class="flex items-center gap-3"><i class="fa-regular fa-star-half-stroke w-4 text-center opacity-85"></i> Respon Komentar</span>
@@ -100,7 +102,7 @@
             </div>
             <div class="min-w-0">
                 <div class="text-xs font-bold text-white truncate">{{ auth()->user()->name }}</div>
-                <div class="text-[10px] text-[#E6B8BE]">UMKM Terverifikasi</div>
+                <div class="text-[10px] text-[#E6B8BE]">Seller Terverifikasi</div>
             </div>
         </a>
     </div>
@@ -145,7 +147,7 @@
                     <div class="bg-[#640D19] text-white px-4 py-3 flex items-center justify-between">
                         <div>
                             <div class="text-xs font-extrabold">Notifikasi Toko &amp; Moderasi</div>
-                            <div class="text-[10px] text-rose-200/80">Ulasan rating rendah (&lt;3★), teguran admin, &amp; status toko</div>
+                            <div class="text-[10px] text-rose-200/80">Stok menipis, ulasan rating rendah (&lt;3★), teguran admin, &amp; status toko</div>
                         </div>
                         @if($bellNotifs->count() > 0)
                             <form action="{{ route('reseller.notif.clear', 'system') }}" method="POST">
@@ -162,6 +164,8 @@
                                     <div class="font-bold text-[#2B0A0F] flex items-center gap-1.5">
                                         @if($bn->type === 'review_alert')
                                             <i class="fa-solid fa-star-half-stroke text-[#B48422]"></i>
+                                        @elseif($bn->type === 'stock_alert')
+                                            <i class="fa-solid fa-boxes-stacked text-[#B48422]"></i>
                                         @elseif($bn->type === 'warning')
                                             <i class="fa-solid fa-triangle-exclamation text-[#B91C1C]"></i>
                                         @else
@@ -207,5 +211,27 @@
     </main>
 </div>
 
+<script>
+window.refreshResellerChatBadge = async function () {
+    try {
+        const res = await fetch("{{ route('chat.unread', ['mode' => 'reseller']) }}", {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const badge = document.getElementById('reseller-chat-badge');
+        if (badge) {
+            if (data.total > 0) {
+                badge.textContent = data.total > 99 ? '99+' : data.total;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+        window.dispatchEvent(new CustomEvent('reseller-chat-unread', { detail: data }));
+    } catch (e) {}
+};
+setInterval(window.refreshResellerChatBadge, 5000);
+</script>
 </body>
 </html>

@@ -30,10 +30,14 @@ $mainPhoto = $product->image ? asset('storage/' . $product->image) : null;
 
 /*
 |--------------------------------------------------------------------------
-| 3. PILIHAN UKURAN / DIAMETER (UI INTERAKTIF)
+| 3. PILIHAN UKURAN / DIAMETER (100% DARI INPUTAN RESELLER)
 |--------------------------------------------------------------------------
 */
-$sizeOptions = ['38 cm', '42 cm', '45 cm'];
+$sizeOptions = collect(preg_split('/[,\/|]+/', (string) ($product->size_spec ?? '')))
+    ->map(fn($s) => trim($s))
+    ->filter(fn($s) => $s !== '')
+    ->values()
+    ->all();
 
 /*
 |--------------------------------------------------------------------------
@@ -73,7 +77,7 @@ $relatedProducts = \App\Models\Product::with('store')
             <a href="{{ route('home') }}" class="hover:text-[#680B16] transition">Beranda</a>
             <span>/</span>
             <a href="{{ route('products.index', ['category' => $product->category_id]) }}" class="hover:text-[#680B16] transition">
-                {{ $categoryLabel($product->category->name) }}
+                {{ $product->display_category_name }}
             </a>
             <span>/</span>
             <span class="text-[#231012] font-bold">{{ $product->name }}</span>
@@ -86,7 +90,7 @@ $relatedProducts = \App\Models\Product::with('store')
     ===================================================================== --}}
     <section
         x-data="{
-            selectedSize: @js($sizeOptions[0]),
+            selectedSize: @js($sizeOptions[0] ?? ''),
             qty: 1,
             maxStock: {{ max((int) $product->stock, 1) }}
         }"
@@ -126,7 +130,7 @@ $relatedProducts = \App\Models\Product::with('store')
                     </span>
                     @else
                     <span class="inline-block bg-[#C8A14B] text-[#2A1517] text-[10px] font-bold px-3 py-1 rounded-full">
-                        Produk UMKM
+                        Produk Seller
                     </span>
                     @endif
 
@@ -142,9 +146,22 @@ $relatedProducts = \App\Models\Product::with('store')
                 {{ $product->name }}
             </h1>
 
-            <!-- Harga Produk -->
-            <div class="text-xl sm:text-2xl font-extrabold text-[#680B16] mt-1.5">
-                Rp {{ number_format($product->price, 0, ',', '.') }}
+            <!-- Harga Produk (+ Harga Coret jika diatur reseller) -->
+            <div class="mt-1.5 flex flex-wrap items-baseline gap-2.5">
+                <span class="text-xl sm:text-2xl font-extrabold text-[#680B16]">
+                    Rp {{ number_format($product->price, 0, ',', '.') }}
+                </span>
+                @if($product->compare_price && $product->compare_price > $product->price)
+                    @php $discPct = round((($product->compare_price - $product->price) / $product->compare_price) * 100); @endphp
+                    <span class="text-sm sm:text-base text-[#9A8B86] line-through font-semibold">
+                        Rp {{ number_format($product->compare_price, 0, ',', '.') }}
+                    </span>
+                    @if($discPct > 0)
+                        <span class="px-2 py-0.5 rounded-full bg-[#FDECEF] text-[#B91C1C] text-[10px] font-extrabold">
+                            Hemat {{ $discPct }}%
+                        </span>
+                    @endif
+                @endif
             </div>
 
             <!-- Deskripsi Produk -->
@@ -152,18 +169,18 @@ $relatedProducts = \App\Models\Product::with('store')
                 {{ $product->description }}
             </p>
 
-            <!-- Kotak Spesifikasi Warna Blush Lembut (#F1E3DB) -->
+            <!-- Kotak Spesifikasi Warna Blush Lembut (#F1E3DB — 100% dari Reseller) -->
             <div class="mt-5 bg-[#F1E3DB] rounded-2xl p-4 sm:p-5 grid grid-cols-2 gap-4 text-xs">
                 <div>
                     <span class="block text-[11px] text-[#8E7D78]">Material</span>
                     <strong class="block text-[#231012] font-bold mt-0.5">
-                        {{ $product->material }}{{ $product->purity_karat ? ' & ' . $product->purity_karat : '' }}
+                        {{ $product->material ?: '-' }}{{ $product->purity_karat ? ' & ' . $product->purity_karat : '' }}
                     </strong>
                 </div>
                 <div>
                     <span class="block text-[11px] text-[#8E7D78]">Kemasan</span>
                     <strong class="block text-[#231012] font-bold mt-0.5">
-                        Kotak Beludru &amp; {{ $product->certificate_code ? 'Sertifikat' : 'Sertifikat Resmi' }}
+                        {{ $product->packaging ?: 'Kotak Beludru & Sertifikat Resmi' }}
                     </strong>
                 </div>
                 <div>
@@ -173,15 +190,16 @@ $relatedProducts = \App\Models\Product::with('store')
                 <div>
                     <span class="block text-[11px] text-[#8E7D78]">Kode Keaslian</span>
                     <strong class="block text-[#680B16] font-bold mt-0.5">
-                        <i class="fa-solid fa-certificate text-[10px] mr-1"></i>{{ $product->certificate_code ?? 'Resmi Pearlys' }}
+                        <i class="fa-solid fa-certificate text-[10px] mr-1"></i>{{ $product->certificate_code ?: 'Resmi Pearlys' }}
                     </strong>
                 </div>
             </div>
 
-            <!-- Pilihan Diameter / Ukuran -->
+            <!-- Pilihan Diameter / Ukuran (muncul sesuai inputan Reseller) -->
+            @if(count($sizeOptions) > 0)
             <div class="mt-5">
                 <div class="text-xs font-bold text-[#231012]">
-                    Pilih Diameter: <span class="text-[#680B16]" x-text="selectedSize"></span>
+                    Pilih Diameter / Ukuran: <span class="text-[#680B16]" x-text="selectedSize"></span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5 mt-2.5">
                     @foreach($sizeOptions as $size)
@@ -196,6 +214,7 @@ $relatedProducts = \App\Models\Product::with('store')
                     @endforeach
                 </div>
             </div>
+            @endif
 
             <!-- Baris Jumlah (- 1 +) & Status Stok -->
             <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
@@ -356,12 +375,12 @@ $relatedProducts = \App\Models\Product::with('store')
                     </h2>
                     <span class="inline-flex items-center gap-1 bg-[#C8A14B] text-[#2A1517] text-[10px] font-bold px-3 py-0.5 rounded-full">
                         <i class="fa-solid fa-circle-check text-[9px]"></i>
-                        UMKM Terverifikasi
+                        Seller Terverifikasi
                     </span>
                 </div>
 
                 <p class="text-xs text-[#EBDAD0]/85 mt-2 max-w-2xl leading-relaxed">
-                    {{ $product->store->description ?? 'Pengrajin perhiasan mutiara air tawar dan aksesoris wanita buatan tangan dari UMKM terverifikasi. Setiap koleksi dirangkai dengan sentuhan klasik modern dan berlapis emas 18K.' }}
+                    {{ $product->store->description ?? 'Pengrajin perhiasan mutiara air tawar dan aksesoris wanita buatan tangan dari seller terverifikasi. Setiap koleksi dirangkai dengan sentuhan klasik modern dan berlapis emas 18K.' }}
                 </p>
 
                 <div class="flex flex-wrap items-center gap-5 mt-3 text-[11px] text-[#EBDAD0]/90">
