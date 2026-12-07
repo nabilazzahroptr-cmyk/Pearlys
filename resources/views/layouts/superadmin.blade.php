@@ -47,22 +47,13 @@
 
 <body class="min-h-screen flex">
 
-<<<<<<< Updated upstream
     @php
-    $badgePending = \App\Models\Store::where('status', 'pending')->count();
-    $badgeComplaints = \App\Models\Complaint::where('status', '!=', 'resolved')->count();
-    $badgeNotif = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
-    $initials = collect(explode(' ', auth()->user()->name))->map(fn($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
+        $badgePending      = \App\Models\Store::where('status', 'pending')->count();
+        $badgeStoreChanges = \App\Models\StoreChangeRequest::where('status', 'pending')->count();
+        $badgeComplaints   = \App\Models\Complaint::where('status', '!=', 'resolved')->count();
+        $badgeNotif        = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
+        $initials          = collect(explode(' ', auth()->user()->name))->map(fn($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
     @endphp
-=======
-@php
-    $badgePending      = \App\Models\Store::where('status', 'pending')->count();
-    $badgeStoreChanges = \App\Models\StoreChangeRequest::where('status', 'pending')->count();
-    $badgeComplaints   = \App\Models\Complaint::where('status', '!=', 'resolved')->count();
-    $badgeNotif        = \App\Models\AppNotification::where('user_id', auth()->id())->where('is_read', false)->count();
-    $initials          = collect(explode(' ', auth()->user()->name))->map(fn($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
-@endphp
->>>>>>> Stashed changes
 
     {{-- ================= SIDEBAR MAROON PERSIS DESAIN ================= --}}
     <aside class="w-64 bg-[#640D19] text-rose-100/85 flex flex-col shrink-0 min-h-screen sticky top-0 h-screen">
@@ -91,27 +82,19 @@
                 @endif
             </a>
 
-<<<<<<< Updated upstream
+            <a href="{{ route('superadmin.store_changes') }}"
+                class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.store_changes*') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-pen-to-square w-4 text-center opacity-85"></i>Perbarui Data Seller</span>
+                @if($badgeStoreChanges > 0)
+                <span class="bg-[#D4B46A] text-[#3A050C] text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $badgeStoreChanges }}</span>
+                @endif
+            </a>
+
             <a href="{{ route('superadmin.stores') }}"
                 class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.stores') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
                 <i class="fa-solid fa-store w-4 text-center opacity-85"></i>
                 <span>Kelola Seller & Toko</span>
             </a>
-=======
-        <a href="{{ route('superadmin.store_changes') }}"
-           class="flex items-center justify-between px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.store_changes*') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
-            <span class="flex items-center gap-3"><i class="fa-solid fa-pen-to-square w-4 text-center opacity-85"></i>Perbarui Data Seller</span>
-            @if($badgeStoreChanges > 0)
-                <span class="bg-[#D4B46A] text-[#3A050C] text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ $badgeStoreChanges }}</span>
-            @endif
-        </a>
-
-        <a href="{{ route('superadmin.stores') }}"
-           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.stores') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
-            <i class="fa-solid fa-store w-4 text-center opacity-85"></i>
-            <span>Kelola Seller & Toko</span>
-        </a>
->>>>>>> Stashed changes
 
             <a href="{{ route('superadmin.categories') }}"
                 class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('superadmin.categories') ? 'bg-[#4A0811] text-white font-semibold shadow-inner' : 'hover:bg-white/10' }}">
