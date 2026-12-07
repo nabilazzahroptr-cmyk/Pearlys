@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, Hash, DB, Schema};
 use Illuminate\Support\Str;
 use App\Models\{
-    User, Store, Category, Blog, BlogCategory, Complaint, Warning, Order, Voucher, AppNotification, MarketplaceSetting, BackupLog
+    User, Store, StoreChangeRequest, Category, Blog, BlogCategory, Complaint, Warning, Order, Voucher, AppNotification, MarketplaceSetting, BackupLog
 };
 
 class SuperAdminController extends Controller
@@ -99,6 +99,115 @@ class SuperAdminController extends Controller
         }
 
         return back()->with('success', "Status pendaftaran {$store->store_name} berhasil diperbarui.");
+    }
+
+    // 2B. TINJAU PENGAJUAN PERBARUI DATA SELLER
+    public function storeChangeRequests(Request $request)
+    {
+        $status  = $request->get('status', 'all');
+        $search  = trim((string) $request->get('q', ''));
+        $focusId = $request->integer('focus') ?: null;
+
+        $query = StoreChangeRequest::with(['store', 'user'])->latest();
+
+        if ($status !== 'all' && in_array($status, ['pending', 'approved', 'rejected'], true)) {
+            $query->where('status', $status);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('new_store_name', 'like', "%{$search}%")
+                    ->orWhere('new_business_name', 'like', "%{$search}%")
+                    ->orWhere('new_owner_name', 'like', "%{$search}%")
+                    ->orWhere('reason', 'like', "%{$search}%")
+                    ->orWhereHas('store', fn($s) => $s->where('store_name', 'like', "%{$search}%")->orWhere('business_name', 'like', "%{$search}%"))
+                    ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $requests = $query->get();
+        $counts = [
+            'all'      => StoreChangeRequest::count(),
+            'pending'  => StoreChangeRequest::where('status', 'pending')->count(),
+            'approved' => StoreChangeRequest::where('status', 'approved')->count(),
+            'rejected' => StoreChangeRequest::where('status', 'rejected')->count(),
+        ];
+
+        return view('superadmin.store-changes', compact('requests', 'status', 'search', 'counts', 'focusId'));
+    }
+
+    public function reviewStoreChangeRequest(Request $request, int $id)
+    {
+        $changeReq = StoreChangeRequest::with(['store', 'user'])->findOrFail($id);
+
+        if ($changeReq->status !== 'pending') {
+            return back()->with('error', 'Pengajuan pembaruan data toko ini sudah diproses sebelumnya.');
+        }
+
+        $data = $request->validate([
+            'decision'   => 'required|in:approved,rejected',
+            'admin_note' => 'required_if:decision,rejected|nullable|string|max:500',
+        ], [
+            'admin_note.required_if' => 'Alasan penolakan wajib diisi jika menolak pengajuan.',
+        ]);
+
+        $adminNote = trim((string) ($data['admin_note'] ?? ''));
+
+        DB::transaction(function () use ($changeReq, $data, $adminNote) {
+            $changeReq->update([
+                'status'     => $data['decision'],
+                'admin_note' => $adminNote !== '' ? $adminNote : null,
+            ]);
+
+            if ($data['decision'] === 'approved' && $changeReq->store) {
+                $storeUpdates = [
+                    'store_name' => $changeReq->new_store_name ?: $changeReq->store->store_name,
+                    'phone'      => $changeReq->new_phone ?: $changeReq->store->phone,
+                    'address'    => $changeReq->new_address ?: $changeReq->store->address,
+                ];
+
+                if (!empty($changeReq->new_business_name)) {
+                    $storeUpdates['business_name'] = $changeReq->new_business_name;
+                }
+                if (!empty($changeReq->new_category_name)) {
+                    $storeUpdates['category_name'] = $changeReq->new_category_name;
+                }
+                if (!empty($changeReq->new_province)) {
+                    $storeUpdates['province'] = $changeReq->new_province;
+                }
+                if (!empty($changeReq->new_city)) {
+                    $storeUpdates['city'] = $changeReq->new_city;
+                }
+
+                $changeReq->store->update($storeUpdates);
+
+                if ($changeReq->user && !empty($changeReq->new_owner_name)) {
+                    $changeReq->user->update(['name' => $changeReq->new_owner_name]);
+                }
+
+                AppNotification::send(
+                    $changeReq->user_id,
+                    'Perubahan Data Toko Disetujui!',
+                    "Pengajuan pembaruan data toko Anda menjadi \"{$changeReq->new_store_name}\" telah disetujui dan langsung diterapkan." . ($adminNote !== '' ? " Catatan Admin: {$adminNote}" : ''),
+                    'store_change',
+                    route('reseller.settings')
+                );
+            } else {
+                AppNotification::send(
+                    $changeReq->user_id,
+                    'Pengajuan Perubahan Data Toko Ditolak',
+                    'Pengajuan pembaruan data toko Anda ditolak. Alasan: ' . ($adminNote !== '' ? $adminNote : 'Data belum memenuhi ketentuan.'),
+                    'warning',
+                    route('reseller.settings')
+                );
+            }
+        });
+
+        $msg = $data['decision'] === 'approved'
+            ? "Pengajuan perubahan data toko \"{$changeReq->new_store_name}\" disetujui dan data seller telah diperbarui."
+            : "Pengajuan perubahan data toko berhasil ditolak dan notifikasi telah dikirim ke seller.";
+
+        return redirect()->route('superadmin.store_changes')->with('success', $msg);
     }
 
     // 3. KELOLA UMKM & TOKO (Gambar 6 & 7)

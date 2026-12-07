@@ -1038,7 +1038,7 @@ class ResellerController extends Controller
 
         $data['store_id'] = $store->id;
         $data['user_id']  = Auth::id();
-        StoreChangeRequest::create($data);
+        $changeReq = StoreChangeRequest::create($data);
 
         foreach (User::where('role', 'superadmin')->get() as $admin) {
             AppNotification::send(
@@ -1046,7 +1046,7 @@ class ResellerController extends Controller
                 'Pengajuan Perubahan Data Toko — ' . $store->store_name,
                 "Mengajukan perubahan ke: {$data['new_store_name']} ({$data['new_business_name']}). Alasan: {$data['reason']}",
                 'umkm',
-                route('superadmin.stores')
+                route('superadmin.store_changes', ['focus' => $changeReq->id])
             );
         }
 

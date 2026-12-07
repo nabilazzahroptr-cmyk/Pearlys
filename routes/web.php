@@ -229,6 +229,10 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::get('/kelola-umkm', [SuperAdminController::class, 'stores'])->name('stores');
     Route::post('/umkm/{id}/toggle-status', [SuperAdminController::class, 'toggleStoreStatus'])->name('umkm.toggle');
 
+    // Tinjau Pengajuan Perbarui Data Seller
+    Route::get('/perubahan-seller', [SuperAdminController::class, 'storeChangeRequests'])->name('store_changes');
+    Route::post('/perubahan-seller/{id}/tinjau', [SuperAdminController::class, 'reviewStoreChangeRequest'])->name('store_changes.review');
+
     // Kelola Kategori
     Route::get('/kategori', [SuperAdminController::class, 'categories'])->name('categories');
     Route::post('/kategori', [SuperAdminController::class, 'storeCategory'])->name('categories.store');
